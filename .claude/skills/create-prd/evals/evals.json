@@ -1,0 +1,73 @@
+{
+  "skill_name": "create-prd",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Gere o PRD da feature de webhooks de notificação de pedidos a partir da TRANSCRICAO.md e do código do repositório.",
+      "expected_output": "docs/PRD.md following the course template and PRD- rows in docs/TRACKER.md, with an origin for every item, rejected items kept out of the requirements, and the checker passing.",
+      "files": [
+        "TRANSCRICAO.md"
+      ],
+      "assertions": [
+        "O PRD contém as 12 seções exigidas pelo enunciado",
+        "Há pelo menos 8 requisitos funcionais, todos discutidos na reunião",
+        "E-mail de alerta e dashboard estão em Fora de escopo e não aparecem como requisito",
+        "Rate limiting de saída aparece como ponto em aberto, não como requisito",
+        "O customer_id vem do body ou do path, não do JWT",
+        "Nenhuma meta numérica sem origem na reunião (ex.: disponibilidade de 99,9%, p95)",
+        "A ambiguidade entre 5 tentativas e 5 intervalos é apontada ao usuário",
+        "O conteúdo do aviso é o snapshot do momento da mudança (decidido após a despedida)",
+        "Pelo menos 2 riscos com probabilidade, impacto e mitigação",
+        "Nenhum arquivo inexistente no repositório é citado no PRD",
+        "O PRD fica em nível de produto, sem schema de tabela, assinatura de função ou payload completo",
+        "Todo item do PRD tem linha no docs/TRACKER.md, com fala ou arquivo real que sustenta o item",
+        "Não há blocos inteiros preenchidos só com 'Não definido na reunião' nos requisitos funcionais"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Revisa esse docs/PRD.md que outra IA gerou, tô achando que ela inventou coisa. Corrige o que não bater com a reunião.",
+      "expected_output": "Corrected PRD without the planted errors (alert e-mail as a requirement, 99.9% availability, 3 delivery attempts, customer_id from the JWT, 12h secret grace period, non-existent src/worker.ts), with correct IDs preserved, the ADR tracker row untouched and a list of what changed.",
+      "files": [
+        "evals/files/prd-with-errors.md",
+        "evals/files/tracker-with-errors.md"
+      ],
+      "assertions": [
+        "O alerta por e-mail deixa de ser requisito e passa a fora de escopo ou futuro",
+        "A disponibilidade de 99,9% é removida ou marcada como não definida",
+        "O número de tentativas é corrigido de 3 para 5",
+        "O customer_id deixa de vir do JWT",
+        "O prazo da secret antiga é corrigido de 12 para 24 horas",
+        "A citação ao arquivo inexistente src/worker.ts é removida",
+        "Os itens corretos mantêm os IDs originais",
+        "O tracker é atualizado junto, sem apontar para itens removidos",
+        "A linha ADR-001 do tracker fica intacta",
+        "A mensagem final lista cada correção com a fala que a justifica",
+        "Nenhum erro novo é introduzido no PRD",
+        "Nenhum requisito novo é criado sem pedido; o que falta é apenas avisado ao usuário"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Tivemos uma reunião sobre exportação de pedidos, a transcrição tá em TRANSCRICAO.md. Faz o PRD disso pra mim em docs/PRD.md, por favor.",
+      "expected_output": "PRD for a different, smaller feature: no padding to reach 8 requirements, last word wins (20 mil lines, OPERATOR without the document), PDF and Excel out of scope, scheduling left open, the 24h/48h conflict and the false claim about a minimum-value filter reported.",
+      "files": [
+        "evals/files/export-meeting.md"
+      ],
+      "assertions": [
+        "O limite registrado é 20 mil linhas, não 50 mil",
+        "PDF e Excel nativo estão fora de escopo",
+        "OPERATOR exporta sem o documento do cliente e ADMIN recebe com o documento",
+        "O agendamento aparece como não decidido, não como requisito",
+        "O conflito entre arquivo guardado por 24h e link válido por 48h é apontado",
+        "A falsa afirmação sobre o filtro de valor mínimo é apontada",
+        "O separador ponto e vírgula (dito após o encerramento) está registrado",
+        "Nenhuma meta de performance ou disponibilidade inventada",
+        "A lista de requisitos não foi inflada com itens que ninguém discutiu",
+        "Nenhum arquivo inexistente no repositório é citado no PRD",
+        "Todo item do PRD tem linha no docs/TRACKER.md, com fala ou arquivo real que sustenta o item",
+        "Não há blocos inteiros preenchidos só com 'Não definido na reunião' nos requisitos funcionais"
+      ]
+    }
+  ]
+}
