@@ -1,9 +1,12 @@
 # ADR-007: Payload gravado pronto na outbox
 
-- **Status:** Aceito
 - **Data:** quinta-feira (data não informada na transcrição). Registrado em 22/12/2026
 - **Decisores:** Bruno levantou a dúvida, Larissa propôs, Diego e Bruno concordaram
 - **ADRs relacionados:** [ADR-001](./ADR-001-outbox-no-mysql.md) (a tabela que guarda o payload), [ADR-003](./ADR-003-retry-com-backoff-e-dlq.md) (por que a entrega pode atrasar horas)
+
+## Status
+
+Aceito
 
 ## Contexto
 

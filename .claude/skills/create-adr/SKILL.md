@@ -27,7 +27,7 @@ An ADR is evidence of what the team decided. An invented alternative or reason r
 - **New decisions:** follow the whole workflow.
 - **An existing ADR records the decision wrongly** (it contradicts the sources it claims to follow): correct that ADR in place, changing only what is wrong. Missing decisions and other problems you come across go in the message to the user, not in new ADRs or new sections nobody asked for. The exception is a doubt about the very value you are correcting, which belongs under "Pontos em aberto".
 - **An existing ADR records as accepted something the team turned down or postponed:** set the status to "Rejeitado", say who refused it and why, and fix only the sentences that claim it was accepted. Update its tracker rows to match. Don't delete the file on your own; ask the user, because a scope cut usually fits better in the PRD.
-- **The team changed its mind:** the old ADR was right when written, so its text is history. Write a new ADR and touch only the header of the old one. See "Replacing a decision" in `references/adr-template.md`.
+- **The team changed its mind:** the old ADR was right when written, so its text is history. Write a new ADR and touch only the "Status" section of the old one. See "Replacing a decision" in `references/adr-template.md`.
 
 ## Workflow
 

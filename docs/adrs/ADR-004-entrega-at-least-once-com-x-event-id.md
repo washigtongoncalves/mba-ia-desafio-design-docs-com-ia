@@ -1,9 +1,12 @@
 # ADR-004: Entrega at-least-once com X-Event-Id
 
-- **Status:** Aceito
 - **Data:** quinta-feira (data não informada na transcrição). Registrado em 22/12/2026
 - **Decisores:** Diego propôs, Larissa fechou, com ressalva de Sofia
 - **ADRs relacionados:** [ADR-003](./ADR-003-retry-com-backoff-e-dlq.md) (as retentativas podem duplicar entregas), [ADR-001](./ADR-001-outbox-no-mysql.md) (onde o identificador é criado)
+
+## Status
+
+Aceito
 
 ## Contexto
 

@@ -1,9 +1,12 @@
 # ADR-004: Entrega at-least-once com X-Event-Id
 
-- **Status:** Aceito
 - **Data:** quinta-feira (data não informada na transcrição)
 - **Decisores:** Diego propôs, Larissa fechou
 - **ADRs relacionados:** [ADR-002](./ADR-002-reenvio-com-backoff-e-dlq.md) (o reenvio é o que pode gerar duplicatas)
+
+## Status
+
+Aceito
 
 ## Contexto
 

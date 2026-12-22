@@ -1,8 +1,11 @@
 # ADR-005: Alerta por e-mail após falhas seguidas
 
-- **Status:** Aceito
 - **Data:** quinta-feira (data não informada na transcrição)
 - **Decisores:** Marcos
+
+## Status
+
+Aceito
 
 ## Contexto
 

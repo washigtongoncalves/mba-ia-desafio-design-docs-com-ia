@@ -1,8 +1,11 @@
 # ADR-001: Exportação de pedidos na própria requisição
 
-- **Status:** Aceito
 - **Data:** março (dia não registrado)
 - **Decisores:** Rafael
+
+## Status
+
+Aceito
 
 ## Contexto
 

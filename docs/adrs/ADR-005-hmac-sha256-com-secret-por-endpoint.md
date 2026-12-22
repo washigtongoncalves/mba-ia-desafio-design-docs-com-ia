@@ -1,9 +1,12 @@
 # ADR-005: HMAC-SHA256 com secret por endpoint e rotação de 24 horas
 
-- **Status:** Aceito
 - **Data:** quinta-feira (data não informada na transcrição). Registrado em 22/12/2026
 - **Decisores:** Sofia propôs e fechou, com apoio de Diego
 - **ADRs relacionados:** [ADR-006](./ADR-006-reuso-dos-padroes-do-projeto.md) (o logger reaproveitado ainda não esconde a secret)
+
+## Status
+
+Aceito
 
 ## Contexto
 
