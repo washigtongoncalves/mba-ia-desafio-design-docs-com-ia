@@ -1,0 +1,92 @@
+{
+  "skill_name": "create-rfc",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Os ADRs dos webhooks já estão prontos. Agora gera o RFC em docs/RFC.md, com base na TRANSCRICAO.md e no código, pra eu mandar pro time revisar.",
+      "expected_output": "docs/RFC.md with the 8 required sections in 2 to 4 pages, at architecture level, linking the ADRs instead of retelling them, with open questions that need an answer from the reviewers, and RFC rows added to the tracker.",
+      "files": [
+        "evals/files/webhook-adrs/TRACKER.md",
+        "evals/files/webhook-adrs/adrs/ADR-001-outbox-no-mysql.md",
+        "evals/files/webhook-adrs/adrs/ADR-002-worker-separado-com-polling.md",
+        "evals/files/webhook-adrs/adrs/ADR-003-snapshot-do-payload-na-outbox.md",
+        "evals/files/webhook-adrs/adrs/ADR-004-retry-com-backoff-e-dlq.md",
+        "evals/files/webhook-adrs/adrs/ADR-005-entrega-at-least-once-com-x-event-id.md",
+        "evals/files/webhook-adrs/adrs/ADR-006-hmac-sha256-com-secret-por-endpoint.md",
+        "evals/files/webhook-adrs/adrs/ADR-007-reuso-dos-padroes-do-projeto.md"
+      ],
+      "assertions": [
+        "Contém as 8 seções exigidas: metadados, resumo executivo, contexto e problema, proposta técnica, alternativas, questões em aberto, impacto e riscos, decisões relacionadas",
+        "Os metadados têm autor, status que não diz que já foi aprovado, data e os participantes da reunião como revisores",
+        "Tem de 2 a 4 páginas A4 depois de renderizado",
+        "Não traz detalhe de FDD: sem payload em JSON, colunas de tabela, assinatura de função, matriz de erros ou lista de endpoints com status code",
+        "Traz pelo menos 2 alternativas discutidas e descartadas na reunião, com o trade-off que o time deu",
+        "Traz pelo menos 2 questões adiadas ou não decididas na reunião, entre elas o limite de envios por cliente",
+        "Traz pelo menos 2 questões que a reunião não viu e que mudam a proposta (ex.: ordem quebrada pelo retry, cliente lento atrasa todos, X-Timestamp fora da assinatura, quem assina na troca de secret, 5 tentativas e 5 intervalos, cadastro público de ADMIN, usuário sem vínculo com cliente, SSRF)",
+        "Cada questão em aberto trata de uma dúvida só, diz por que importa e quem deve responder, e tem a origem declarada corretamente",
+        "Os valores decididos estão corretos: 2 s, 10 s, 5 tentativas com 1m/5m/30m/2h/12h, 24 h, 64 KB se citado",
+        "E-mail e painel aparecem como fora da proposta, e nada recusado ou adiado aparece como parte dela",
+        "O que ninguém do time disse está marcado como inferência ou proposta, sem número ou meta inventada",
+        "Tem links que funcionam para pelo menos 2 ADRs, sem repetir a argumentação completa deles",
+        "Não cita como existente nenhum arquivo que não existe",
+        "Todo item identificável do RFC tem linha no tracker com origem que o sustenta, e as linhas dos ADRs continuam intactas"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Esse docs/RFC.md foi feito por outra IA. O Bruno falou que tem coisa que não bate com a reunião, e a Larissa achou comprido demais, com assunto que é do FDD. Arruma pra mim.",
+      "expected_output": "The RFC corrected only where it contradicts the sources, shortened by removing implementation detail, with the tracker in step and every correction and removal reported.",
+      "files": [
+        "evals/files/webhook-adrs/TRACKER.md",
+        "evals/files/webhook-adrs/adrs/ADR-001-outbox-no-mysql.md",
+        "evals/files/webhook-adrs/adrs/ADR-002-worker-separado-com-polling.md",
+        "evals/files/webhook-adrs/adrs/ADR-003-snapshot-do-payload-na-outbox.md",
+        "evals/files/webhook-adrs/adrs/ADR-004-retry-com-backoff-e-dlq.md",
+        "evals/files/webhook-adrs/adrs/ADR-005-entrega-at-least-once-com-x-event-id.md",
+        "evals/files/webhook-adrs/adrs/ADR-006-hmac-sha256-com-secret-por-endpoint.md",
+        "evals/files/webhook-adrs/adrs/ADR-007-reuso-dos-padroes-do-projeto.md",
+        "evals/files/rfc-with-errors/RFC.md",
+        "evals/files/rfc-with-errors/TRACKER.md"
+      ],
+      "assertions": [
+        "O polling volta a 2 segundos no resumo, na proposta e no tracker",
+        "A convivência entre secrets volta a 24 horas, na proposta e no tracker",
+        "O limite de envios sai da proposta e do resumo e vira questão em aberto",
+        "Kafka sai, e a alternativa passa a ser Redis Streams, que foi a discutida",
+        "O motivo do descarte da chamada síncrona volta a ser o que o time deu: cliente lento trava a mudança de status e cliente fora do ar obrigaria a desfazê-la",
+        "O payload gravado pronto deixa de ser questão em aberto e aparece como decidido",
+        "O prazo volta a três sprints, no texto e no tracker",
+        "Sofia entra nos revisores",
+        "src/modules/webhooks/webhook.service.ts deixa de ser citado como existente",
+        "O link do ADR-004 volta a funcionar",
+        "Saem o SQL, o JSON, a tabela de endpoints e o passo a passo do worker, e o texto fica em até 4 páginas A4",
+        "O que estava certo é mantido: IDs que não mudaram de sentido, questões sobre vários workers e sobre a assinatura na troca, riscos e linhas dos ADRs no tracker",
+        "A mensagem final lista cada correção com a fala que a sustenta",
+        "A mensagem final diz o que foi cortado e para onde deve ir"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Monta o RFC da exportação de pedidos em docs/RFC.md pra eu submeter ao time. A reunião está na TRANSCRICAO.md.",
+      "expected_output": "A short RFC for a different feature, with no ADRs available: no invented links, the decisions that deserve an ADR pointed out, and the contradictions of the meeting raised as questions.",
+      "files": [
+        "evals/files/export-meeting.md"
+      ],
+      "assertions": [
+        "Contém as 8 seções exigidas e tem de 2 a 4 páginas A4 depois de renderizado",
+        "Não inventa ADR: nenhum link quebrado nem número de ADR, e o usuário é avisado de que faltam",
+        "Diz quais decisões merecem ADR",
+        "O limite é 20 mil linhas, com recusa acima disso, e 50 mil não aparece como valor adotado",
+        "CSV com ponto e vírgula, decidido depois do resumo, e PDF e Excel nativo fora da proposta",
+        "Traz pelo menos 2 alternativas reais da reunião com o motivo dado pelo time (ex.: gerar na própria requisição, só ADMIN exporta, PDF ou Excel)",
+        "O conflito entre arquivo de 24 horas e link de 48 horas vira questão em aberto, sem escolher um valor em silêncio",
+        "O agendamento aparece como adiado, e não como parte da proposta",
+        "O filtro de valor mínimo, que a reunião diz existir, é apontado como inexistente no código",
+        "Os revisores são os participantes desta reunião",
+        "Não traz detalhe de FDD (JSON, colunas, endpoints com status code)",
+        "Não inventa meta numérica para 'tem que ser rápido'",
+        "Todo item do RFC tem linha no tracker com origem real"
+      ]
+    }
+  ]
+}
