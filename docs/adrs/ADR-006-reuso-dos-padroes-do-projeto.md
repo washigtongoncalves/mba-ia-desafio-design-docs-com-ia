@@ -40,12 +40,12 @@ A reunião não discutiu esta opção.
 ## Consequências
 
 ### Positivas
-- Quem conhece um módulo entende o de webhooks.
-- Autenticação, validação e formato de erro ficam iguais aos do resto da API.
-- Nenhuma dependência nova para log, validação ou tratamento de erro.
+- **ADR-006-CONS-01:** Quem conhece um módulo entende o de webhooks.
+- **ADR-006-CONS-02:** Autenticação, validação e formato de erro ficam iguais aos do resto da API.
+- **ADR-006-CONS-03:** Nenhuma dependência nova para log, validação ou tratamento de erro.
 
 ### Negativas
-- O módulo herda também os limites do que reaproveita. Bruno esperava que o middleware de erro servisse "sem precisar mudar nada". Isso vale para os erros que herdam de `AppError`, mas o código mostra outros limites:
+- **ADR-006-CONS-04:** O módulo herda também os limites do que reaproveita. Bruno esperava que o middleware de erro servisse "sem precisar mudar nada". Isso vale para os erros que herdam de `AppError`, mas o código mostra outros limites:
 
 | O que existe | Limite para webhooks | Onde se resolve |
 | --- | --- | --- |
@@ -55,17 +55,17 @@ A reunião não discutiu esta opção.
 | `NotFoundError` | Só responde `NOT_FOUND`, sem o prefixo `WEBHOOK_` (`src/shared/errors/http-errors.ts`) | No módulo, com um erro próprio a partir de `AppError` |
 | Validação Zod | Todo erro sai como `VALIDATION_ERROR` (`src/middlewares/validate.middleware.ts`) | No módulo, só para a URL. Os demais erros de formato seguem sem o prefixo |
 
-- Corrigir os três primeiros afeta os outros módulos (inferido).
-- O service de pedidos passa a chamar uma função de webhooks que não chega pelo construtor. É um segundo jeito de ligar módulos no projeto (inferido).
+- **ADR-006-CONS-05:** Corrigir os três primeiros itens da tabela afeta os outros módulos (inferido).
+- **ADR-006-CONS-06:** O service de pedidos passa a chamar uma função de webhooks que não chega pelo construtor. É um segundo jeito de ligar módulos no projeto (inferido).
 
-**Trade-off:** aceitamos os limites e os ajustes do código compartilhado, em troca de consistência e de não manter um segundo conjunto de padrões.
+**Trade-off:** (ADR-006-TRADE-01) aceitamos os limites e os ajustes do código compartilhado, em troca de consistência e de não manter um segundo conjunto de padrões.
 
 ## Pontos em aberto
 
-- **Quem faz os ajustes.** Falta decidir se as três correções no código compartilhado entram na feature ou são tratadas antes, à parte.
-- **Código para URL sem https.** Sofia pediu a validação no schema Zod, e Bruno citou `WEBHOOK_INVALID_URL`. Hoje um erro de schema não sai com esse código. Proposta a confirmar: o próprio módulo recusar a URL, com o código citado por Bruno.
-- **Exceção ao prefixo.** Pela regra de Larissa, todo código do módulo começa com `WEBHOOK_`, mas os erros de formato saem como `VALIDATION_ERROR`, igual ao resto da API. Falta confirmar essa exceção.
-- **Acesso por cliente.** Qualquer usuário autenticado pode gerenciar webhooks "por enquanto". Marcos disse que há usuários que representam o cliente, mas o modelo de dados não faz essa ligação (`prisma/schema.prisma`). Nada impede cadastrar um webhook para outra empresa.
+- **ADR-006-ABERTO-01: Quem faz os ajustes.** Falta decidir se as três correções no código compartilhado entram na feature ou são tratadas antes, à parte.
+- **ADR-006-ABERTO-02: Código para URL sem https.** Sofia pediu a validação no schema Zod, e Bruno citou `WEBHOOK_INVALID_URL`. Hoje um erro de schema não sai com esse código. Proposta a confirmar: o próprio módulo recusar a URL, com o código citado por Bruno.
+- **ADR-006-ABERTO-03: Exceção ao prefixo.** Pela regra de Larissa, todo código do módulo começa com `WEBHOOK_`, mas os erros de formato saem como `VALIDATION_ERROR`, igual ao resto da API. Falta confirmar essa exceção.
+- **ADR-006-ABERTO-04: Acesso por cliente.** Qualquer usuário autenticado pode gerenciar webhooks "por enquanto". Marcos disse que há usuários que representam o cliente, mas o modelo de dados não faz essa ligação (`prisma/schema.prisma`). Nada impede cadastrar um webhook para outra empresa.
 
 ## Referências
 

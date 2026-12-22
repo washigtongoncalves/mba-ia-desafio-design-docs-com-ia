@@ -30,22 +30,22 @@ Cada evento recebe um UUID quando entra na outbox. Ele vai no header `X-Event-Id
 ## Consequências
 
 ### Positivas
-- Na dúvida sobre uma chamada, o worker tenta de novo em vez de dar a entrega por feita.
-- O cliente tem uma regra simples: identificador repetido, evento já recebido.
+- **ADR-004-CONS-01:** Na dúvida sobre uma chamada, o worker tenta de novo em vez de dar a entrega por feita.
+- **ADR-004-CONS-02:** O cliente tem uma regra simples: identificador repetido, evento já recebido.
 
 ### Negativas
-- A deduplicação fica com o cliente, ponto que Sofia levantou. Quem não a fizer pode processar a mesma mudança duas vezes.
-- Cada cliente precisa guardar os identificadores já recebidos (inferido).
-- A regra só funciona se for conhecida. Marcos vai destacá-la no portal do desenvolvedor.
+- **ADR-004-CONS-03:** A deduplicação fica com o cliente, ponto que Sofia levantou. Quem não a fizer pode processar a mesma mudança duas vezes.
+- **ADR-004-CONS-04:** Cada cliente precisa guardar os identificadores já recebidos (inferido).
+- **ADR-004-CONS-05:** A regra só funciona se for conhecida. Marcos vai destacá-la no portal do desenvolvedor.
 
-**Trade-off:** aceitamos transferir a deduplicação para o cliente, em troca de não descartar uma entrega na dúvida e de manter o desenho simples.
+**Trade-off:** (ADR-004-TRADE-01) aceitamos transferir a deduplicação para o cliente, em troca de não descartar uma entrega na dúvida e de manter o desenho simples.
 
 ## Pontos em aberto
 
-- **Por quanto tempo guardar os identificadores.** A última tentativa pode ocorrer 14h36 depois da primeira falha, e o reprocessamento manual não tem prazo. O cliente precisa saber por quanto tempo deve guardá-los.
-- **Identificador no reprocessamento.** A reunião não disse se ele se mantém. Proposta a confirmar: manter, para o cliente poder deduplicar.
-- **Mesmo evento em dois webhooks.** Se o cliente tem dois webhooks para o mesmo status, o caso não foi discutido. Diego disse que o identificador é "único por evento", o que indica o mesmo nos dois. Nesse caso, quem deduplica só por ele descarta a segunda entrega. Proposta a confirmar: usar o mesmo identificador e avisar que a deduplicação é por webhook.
-- **Duplicidade na origem.** Mudanças simultâneas do mesmo pedido gerariam eventos com identificadores diferentes, que o cliente não consegue deduplicar. O caso está nos pontos em aberto do [ADR-001](./ADR-001-outbox-no-mysql.md).
+- **ADR-004-ABERTO-01: Por quanto tempo guardar os identificadores.** A última tentativa pode ocorrer 14h36 depois da primeira falha, e o reprocessamento manual não tem prazo. O cliente precisa saber por quanto tempo deve guardá-los.
+- **ADR-004-ABERTO-02: Identificador no reprocessamento.** A reunião não disse se ele se mantém. Proposta a confirmar: manter, para o cliente poder deduplicar.
+- **ADR-004-ABERTO-03: Mesmo evento em dois webhooks.** Se o cliente tem dois webhooks para o mesmo status, o caso não foi discutido. Diego disse que o identificador é "único por evento", o que indica o mesmo nos dois. Nesse caso, quem deduplica só por ele descarta a segunda entrega. Proposta a confirmar: usar o mesmo identificador e avisar que a deduplicação é por webhook.
+- **ADR-004-ABERTO-04: Duplicidade na origem.** Mudanças simultâneas do mesmo pedido gerariam eventos com identificadores diferentes, que o cliente não consegue deduplicar. O caso é o ADR-001-ABERTO-01 do [ADR-001](./ADR-001-outbox-no-mysql.md).
 
 ## Referências
 
