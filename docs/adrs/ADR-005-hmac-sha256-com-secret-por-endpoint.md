@@ -32,24 +32,24 @@ HMAC-SHA256 foi escolhido por ser o padrão de mercado, com biblioteca disponív
 ## Consequências
 
 ### Positivas
-- O cliente consegue confirmar a origem e a integridade de cada entrega.
-- Um vazamento atinge um webhook, não a plataforma inteira.
-- O cliente tem 24 horas para trocar a secret sem parar a integração, desde que as entregas continuem válidas para a secret antiga. Como fazer isso está nos pontos em aberto.
+- **ADR-005-CONS-01:** O cliente consegue confirmar a origem e a integridade de cada entrega.
+- **ADR-005-CONS-02:** Um vazamento atinge um webhook, não a plataforma inteira.
+- **ADR-005-CONS-03:** O cliente tem 24 horas para trocar a secret sem parar a integração, desde que as entregas continuem válidas para a secret antiga. Como fazer isso está nos pontos em aberto.
 
 ### Negativas
-- A plataforma precisa guardar o valor original de cada secret, porque sem ele não consegue assinar. Um hash, como o usado nas senhas, não serve (inferido).
-- Uma secret vazada continua valendo por até 24 horas depois da rotação (inferido).
-- Por 24 horas, a plataforma lida com duas secrets do mesmo webhook.
+- **ADR-005-CONS-04:** A plataforma precisa guardar o valor original de cada secret, porque sem ele não consegue assinar. Um hash, como o usado nas senhas, não serve (inferido).
+- **ADR-005-CONS-05:** Uma secret vazada continua valendo por até 24 horas depois da rotação (inferido).
+- **ADR-005-CONS-06:** Por 24 horas, a plataforma lida com duas secrets do mesmo webhook.
 
-**Trade-off:** aceitamos guardar e girar uma secret por webhook, com uma janela de 24 horas de convivência, em troca de isolar vazamentos e não derrubar a integração do cliente.
+**Trade-off:** (ADR-005-TRADE-01) aceitamos guardar e girar uma secret por webhook, com uma janela de 24 horas de convivência, em troca de isolar vazamentos e não derrubar a integração do cliente.
 
 ## Pontos em aberto
 
-- **`X-Timestamp` fora da assinatura.** Diego incluiu esse header para o cliente detectar replay attack. Como a assinatura cobre só o corpo, um atacante pode trocar o horário sem invalidá-la. É o ponto mais urgente: mudar o que se assina depois quebra os clientes já integrados.
-- **Vazamento confirmado.** A reunião não previu uma troca imediata, sem as 24 horas.
-- **Assinatura durante a rotação.** Não foi dito com qual secret assinar. Proposta a confirmar: enviar as duas assinaturas no `X-Signature`.
-- **Como guardar a secret.** Não foi discutido. Proposta a confirmar: cifrada, com chave própria em variável de ambiente.
-- **Secret no log.** O logger atual não esconde campos chamados `secret` (`src/shared/logger/index.ts`).
+- **ADR-005-ABERTO-01: `X-Timestamp` fora da assinatura.** Diego incluiu esse header para o cliente detectar replay attack. Como a assinatura cobre só o corpo, um atacante pode trocar o horário sem invalidá-la. É o ponto mais urgente: mudar o que se assina depois quebra os clientes já integrados.
+- **ADR-005-ABERTO-02: Vazamento confirmado.** A reunião não previu uma troca imediata, sem as 24 horas.
+- **ADR-005-ABERTO-03: Assinatura durante a rotação.** Não foi dito com qual secret assinar. Proposta a confirmar: enviar as duas assinaturas no `X-Signature`.
+- **ADR-005-ABERTO-04: Como guardar a secret.** Não foi discutido. Proposta a confirmar: cifrada, com chave própria em variável de ambiente.
+- **ADR-005-ABERTO-05: Secret no log.** O logger atual não esconde campos chamados `secret` (`src/shared/logger/index.ts`).
 
 Proposta: Sofia decidir o primeiro antes do início do código, porque a revisão de segurança que ela pediu só acontece no fim, antes do deploy. Os demais podem ir para essa revisão.
 

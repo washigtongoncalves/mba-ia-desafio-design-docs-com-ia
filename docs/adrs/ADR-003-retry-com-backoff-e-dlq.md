@@ -42,25 +42,25 @@ Esgotadas as retentativas, a entrega vai para a DLQ, em uma tabela própria com 
 ## Consequências
 
 ### Positivas
-- Uma parada de algumas horas não perde entrega.
-- Toda entrega tem um fim: sucesso ou DLQ.
-- As falhas definitivas ficam guardadas com o motivo.
+- **ADR-003-CONS-01:** Uma parada de algumas horas não perde entrega.
+- **ADR-003-CONS-02:** Toda entrega tem um fim: sucesso ou DLQ.
+- **ADR-003-CONS-03:** As falhas definitivas ficam guardadas com o motivo.
 
 ### Negativas
-- Uma entrega que já falhou pode esperar até 12 horas pela próxima retentativa, mesmo que o cliente tenha voltado antes (inferido).
-- Depois da última retentativa, a entrega só sai com ação manual.
-- Em uma parada mais longa que 14h36, como a de um fim de semana, as primeiras entregas a falhar vão para a DLQ antes de o cliente voltar (inferido). Marcos considerou aceitável não cobrir uma queda de 15 horas.
-- O cliente não é avisado de que o webhook dele está falhando. O aviso por e-mail ficou fora desta fase.
+- **ADR-003-CONS-04:** Uma entrega que já falhou pode esperar até 12 horas pela próxima retentativa, mesmo que o cliente tenha voltado antes (inferido).
+- **ADR-003-CONS-05:** Depois da última retentativa, a entrega só sai com ação manual.
+- **ADR-003-CONS-06:** Em uma parada mais longa que 14h36, como a de um fim de semana, as primeiras entregas a falhar vão para a DLQ antes de o cliente voltar (inferido). Marcos considerou aceitável não cobrir uma queda de 15 horas.
+- **ADR-003-CONS-07:** O cliente não é avisado de que o webhook dele está falhando. O aviso por e-mail ficou fora desta fase.
 
-**Trade-off:** aceitamos trabalho manual nas falhas longas, em troca de um limite claro e de uma outbox sem entregas mortas.
+**Trade-off:** (ADR-003-TRADE-01) aceitamos trabalho manual nas falhas longas, em troca de um limite claro e de uma outbox sem entregas mortas.
 
 ## Pontos em aberto
 
-- **Total de tentativas.** No resumo final, Larissa disse "total 5 tentativas, depois DLQ", e ninguém corrigiu. Ao pé da letra, seriam 5 chamadas: a janela cairia para 2h36, e o intervalo de 12 horas não seria usado. Larissa e Diego precisam confirmar a leitura adotada aqui, de até 6 chamadas.
-- **Ordem durante as retentativas.** Com uma entrega aguardando, os eventos seguintes do mesmo pedido chegariam antes dela, mesmo com um único worker. Isso contraria a ordem por pedido do ADR-002. Proposta a confirmar: entregar os seguintes assim mesmo e avisar o cliente de que a ordem só vale enquanto não há falha.
-- **Proteção do reprocessamento.** O papel `ADMIN` não protege de fato hoje: `src/modules/auth/auth.schemas.ts` aceita `role: "ADMIN"` no cadastro público.
-- **Consulta à DLQ.** O endpoint de reprocessamento pede o identificador do item, e a reunião não disse como o administrador o descobre.
-- **Critério de falha.** Só o prazo de 10 segundos foi definido. Proposta a confirmar: qualquer resposta fora de 2xx conta como falha.
+- **ADR-003-ABERTO-01: Total de tentativas.** No resumo final, Larissa disse "total 5 tentativas, depois DLQ", e ninguém corrigiu. Ao pé da letra, seriam 5 chamadas: a janela cairia para 2h36, e o intervalo de 12 horas não seria usado. Larissa e Diego precisam confirmar a leitura adotada aqui, de até 6 chamadas.
+- **ADR-003-ABERTO-02: Ordem durante as retentativas.** Com uma entrega aguardando, os eventos seguintes do mesmo pedido chegariam antes dela, mesmo com um único worker. Isso contraria a ordem por pedido do ADR-002. Proposta a confirmar: entregar os seguintes assim mesmo e avisar o cliente de que a ordem só vale enquanto não há falha.
+- **ADR-003-ABERTO-03: Proteção do reprocessamento.** O papel `ADMIN` não protege de fato hoje: `src/modules/auth/auth.schemas.ts` aceita `role: "ADMIN"` no cadastro público.
+- **ADR-003-ABERTO-04: Consulta à DLQ.** O endpoint de reprocessamento pede o identificador do item, e a reunião não disse como o administrador o descobre.
+- **ADR-003-ABERTO-05: Critério de falha.** Só o prazo de 10 segundos foi definido. Proposta a confirmar: qualquer resposta fora de 2xx conta como falha.
 
 ## Referências
 

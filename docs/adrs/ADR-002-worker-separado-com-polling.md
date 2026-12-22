@@ -44,23 +44,23 @@ O motivo do processo separado é que um reinício da API não pode derrubar as e
 ## Consequências
 
 ### Positivas
-- Com o worker em dia, a espera pela próxima consulta é de no máximo 2 segundos, dentro do limite de 10.
-- API e worker reiniciam de forma independente.
-- Ordem por pedido sem particionamento nem travas, enquanto nenhuma entrega falha. O [ADR-003](./ADR-003-retry-com-backoff-e-dlq.md) mostra o que muda com as retentativas.
+- **ADR-002-CONS-01:** Com o worker em dia, a espera pela próxima consulta é de no máximo 2 segundos, dentro do limite de 10.
+- **ADR-002-CONS-02:** API e worker reiniciam de forma independente.
+- **ADR-002-CONS-03:** Ordem por pedido sem particionamento nem travas, enquanto nenhuma entrega falha. O [ADR-003](./ADR-003-retry-com-backoff-e-dlq.md) mostra o que muda com as retentativas.
 
 ### Negativas
-- Mais um processo para implantar, iniciar e monitorar (inferido).
-- Consultas ao banco a cada 2 segundos, mesmo sem eventos (inferido).
-- O worker é ponto único de falha: parado, nenhuma entrega sai, embora nenhum evento se perca (inferido).
-- A capacidade de entrega fica limitada a um processo.
+- **ADR-002-CONS-04:** Mais um processo para implantar, iniciar e monitorar (inferido).
+- **ADR-002-CONS-05:** Consultas ao banco a cada 2 segundos, mesmo sem eventos (inferido).
+- **ADR-002-CONS-06:** O worker é ponto único de falha: parado, nenhuma entrega sai, embora nenhum evento se perca (inferido).
+- **ADR-002-CONS-07:** A capacidade de entrega fica limitada a um processo.
 
-**Trade-off:** aceitamos até 2 segundos de espera e a capacidade de um só worker, em troca de simplicidade e de ordem por pedido.
+**Trade-off:** (ADR-002-TRADE-01) aceitamos até 2 segundos de espera e a capacidade de um só worker, em troca de simplicidade e de ordem por pedido.
 
 ## Pontos em aberto
 
-- **Cliente lento.** Cada chamada pode levar até 10 segundos. Se o worker fizer uma por vez, um único cliente que não responde já pode levar os demais ao limite de 10 segundos. Proposta a confirmar: algumas entregas em paralelo dentro do mesmo worker, com limite por webhook e nunca duas do mesmo pedido para o mesmo webhook, para manter a ordem.
-- **Queda no meio de uma entrega.** A reunião previu o estado "processando", mas não disse como sair dele se o worker cair. Proposta a confirmar: um prazo maior que 10 segundos, depois do qual a entrega volta à fila.
-- **Encerramento.** O código atual de `src/server.ts` encerra o processo sem esperar o que está em andamento. Reaproveitado no worker, ele interromperia entregas no meio.
+- **ADR-002-ABERTO-01: Cliente lento.** Cada chamada pode levar até 10 segundos. Se o worker fizer uma por vez, um único cliente que não responde já pode levar os demais ao limite de 10 segundos. Proposta a confirmar: algumas entregas em paralelo dentro do mesmo worker, com limite por webhook e nunca duas do mesmo pedido para o mesmo webhook, para manter a ordem.
+- **ADR-002-ABERTO-02: Queda no meio de uma entrega.** A reunião previu o estado "processando", mas não disse como sair dele se o worker cair. Proposta a confirmar: um prazo maior que 10 segundos, depois do qual a entrega volta à fila.
+- **ADR-002-ABERTO-03: Encerramento.** O código atual de `src/server.ts` encerra o processo sem esperar o que está em andamento. Reaproveitado no worker, ele interromperia entregas no meio.
 
 ## Referências
 

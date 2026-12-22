@@ -44,22 +44,22 @@ O filtro de status é aplicado na gravação: se nenhum webhook do cliente quer 
 ## Consequências
 
 ### Positivas
-- Mudança de status e registro do evento são atômicos.
-- Nenhum serviço novo para operar.
-- Um cliente lento ou fora do ar não atrasa a mudança de status.
+- **ADR-001-CONS-01:** Mudança de status e registro do evento são atômicos.
+- **ADR-001-CONS-02:** Nenhum serviço novo para operar.
+- **ADR-001-CONS-03:** Um cliente lento ou fora do ar não atrasa a mudança de status.
 
 ### Negativas
-- A transação de `changeStatus` ganha uma consulta aos webhooks do cliente e uma ou mais gravações (inferido).
-- Um problema na outbox impede a mudança de status. É o preço de nunca perder evento.
-- A tabela cresce sem parar. Para o acúmulo não deixar a leitura lenta, Diego conta com índices e leitura em lotes pequenos. O arquivamento das linhas entregues, citado como "30 dias ou assim", ficou fora desta feature.
-- Um webhook cadastrado depois da mudança de status não recebe o evento, porque o filtro já foi aplicado (inferido).
+- **ADR-001-CONS-04:** A transação de `changeStatus` ganha uma consulta aos webhooks do cliente e uma ou mais gravações (inferido).
+- **ADR-001-CONS-05:** Um problema na outbox impede a mudança de status. É o preço de nunca perder evento.
+- **ADR-001-CONS-06:** A tabela cresce sem parar. Para o acúmulo não deixar a leitura lenta, Diego conta com índices e leitura em lotes pequenos. O arquivamento das linhas entregues, citado como "30 dias ou assim", ficou fora desta feature.
+- **ADR-001-CONS-07:** Um webhook cadastrado depois da mudança de status não recebe o evento, porque o filtro já foi aplicado (inferido).
 
-**Trade-off:** aceitamos mais trabalho na transação de pedidos e uma tabela para cuidar, em troca de nunca mudar um status sem registrar o evento e de não operar infraestrutura nova.
+**Trade-off:** (ADR-001-TRADE-01) aceitamos mais trabalho na transação de pedidos e uma tabela para cuidar, em troca de nunca mudar um status sem registrar o evento e de não operar infraestrutura nova.
 
 ## Pontos em aberto
 
-- **Mudanças simultâneas do mesmo pedido.** `changeStatus` lê o pedido sem trava, e um teste mostrou que três mudanças iguais ao mesmo tempo são todas aceitas (`docs/research/estado-atual-do-codigo/deep-research.md`). A outbox registraria três eventos para um fato só. A reunião não tratou disso.
-- **Cliente com vários webhooks.** A reunião não disse se a outbox guarda uma linha por evento ou uma por evento e webhook. Proposta a confirmar: uma por evento e webhook, para que a falha de um não repita a entrega nos outros.
+- **ADR-001-ABERTO-01: Mudanças simultâneas do mesmo pedido.** `changeStatus` lê o pedido sem trava, e um teste mostrou que três mudanças iguais ao mesmo tempo são todas aceitas (`docs/research/estado-atual-do-codigo/deep-research.md`). A outbox registraria três eventos para um fato só. A reunião não tratou disso.
+- **ADR-001-ABERTO-02: Cliente com vários webhooks.** A reunião não disse se a outbox guarda uma linha por evento ou uma por evento e webhook. Proposta a confirmar: uma por evento e webhook, para que a falha de um não repita a entrega nos outros.
 
 ## Referências
 
