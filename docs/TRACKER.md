@@ -137,7 +137,7 @@ Liga cada item dos documentos à sua origem na transcrição ou no código.
 | FDD-ACEITE-02 | docs/FDD.md | Critério de aceite | Status não pedido não grava nada | TRANSCRICAO | [09:34] Bruno |
 | FDD-ACEITE-03 | docs/FDD.md | Critério de aceite | Falha na outbox desfaz a mudança | TRANSCRICAO | [09:40] Bruno |
 | FDD-ACEITE-04 | docs/FDD.md | Critério de aceite | Mudanças simultâneas geram um só evento | CODIGO | src/modules/orders/order.service.ts |
-| FDD-ACEITE-05 | docs/FDD.md | Critério de aceite | Primeira tentativa em menos de 10 segundos, mesmo com cliente parado | TRANSCRICAO | [09:02] Marcos |
+| FDD-ACEITE-05 | docs/FDD.md | Critério de aceite | Primeira tentativa em menos de 10 segundos, mesmo com cliente parado | TRANSCRICAO | [09:02] Marcos; [09:42] Diego; [09:12] Diego |
 | FDD-ACEITE-06 | docs/FDD.md | Critério de aceite | Reiniciar a API não interrompe entregas | TRANSCRICAO | [09:11] Diego |
 | FDD-ACEITE-07 | docs/FDD.md | Critério de aceite | Tentativas, esperas e ida para a DLQ | TRANSCRICAO | [09:17] Larissa; [09:17] Diego; [09:18] Diego |
 | FDD-ACEITE-08 | docs/FDD.md | Critério de aceite | Timeout conta como falha | TRANSCRICAO | [09:42] Diego |
@@ -207,3 +207,82 @@ Liga cada item dos documentos à sua origem na transcrição ou no código.
 | FDD-PREM-18 | docs/FDD.md | Proposta | Nova rotação recusada enquanto a secret anterior vale | TRANSCRICAO | [09:21] Sofia |
 | FDD-PREM-19 | docs/FDD.md | Proposta | Erros genéricos ficam sem o prefixo `WEBHOOK_` | TRANSCRICAO | [09:29] Larissa |
 | FDD-PREM-20 | docs/FDD.md | Proposta | Nome da rota de rotação | TRANSCRICAO | [09:21] Sofia |
+| PRD-PROB-01 | docs/PRD.md | Problema | Consultas repetidas deixam a integração lenta e cara | TRANSCRICAO | [09:00] Marcos |
+| PRD-PROB-02 | docs/PRD.md | Problema | Risco de perder a Atlas para um concorrente | TRANSCRICAO | [09:00] Marcos |
+| PRD-OBJ-01 | docs/PRD.md | Objetivo | Primeira tentativa em menos de 10 segundos | TRANSCRICAO | [09:02] Marcos |
+| PRD-OBJ-02 | docs/PRD.md | Objetivo | Zero mudanças de status sem o evento pedido | TRANSCRICAO | [09:40] Bruno |
+| PRD-OBJ-03 | docs/PRD.md | Objetivo | Os 3 clientes que pediram com webhook ativo | TRANSCRICAO | [09:00] Marcos |
+| PRD-OUT-01 | docs/PRD.md | Fora de escopo | E-mail ao cliente quando o webhook falha | TRANSCRICAO | [09:37] Larissa; [09:37] Marcos |
+| PRD-OUT-02 | docs/PRD.md | Fora de escopo | Painel visual para o cliente | TRANSCRICAO | [09:40] Larissa |
+| PRD-OUT-03 | docs/PRD.md | Fora de escopo | Limite de avisos por minuto, a observar | TRANSCRICAO | [09:39] Diego; [09:39] Larissa |
+| PRD-OUT-04 | docs/PRD.md | Fora de escopo | Receber webhooks dos clientes | TRANSCRICAO | [09:02] Marcos |
+| PRD-OUT-05 | docs/PRD.md | Fora de escopo | Arquivamento das entregas antigas | TRANSCRICAO | [09:08] Diego |
+| PRD-OUT-06 | docs/PRD.md | Fora de escopo | Ordem garantida entre pedidos diferentes | TRANSCRICAO | [09:13] Larissa; [09:14] Marcos |
+| PRD-FR-01 | docs/PRD.md | Requisito Funcional | Cadastrar webhook, com secret gerada pela plataforma | TRANSCRICAO | [09:31] Marcos; [09:32] Larissa; [09:23] Sofia |
+| PRD-FR-02 | docs/PRD.md | Requisito Funcional | Listar webhooks de um cliente | TRANSCRICAO | [09:33] Bruno |
+| PRD-FR-03 | docs/PRD.md | Requisito Funcional | Editar webhook | TRANSCRICAO | [09:33] Bruno; [09:21] Bruno |
+| PRD-FR-04 | docs/PRD.md | Requisito Funcional | Remover webhook | TRANSCRICAO | [09:33] Bruno |
+| PRD-FR-05 | docs/PRD.md | Requisito Funcional | Escolher quais status geram aviso | TRANSCRICAO | [09:33] Marcos; [09:34] Bruno |
+| PRD-FR-06 | docs/PRD.md | Requisito Funcional | Avisar a mudança de status com os dados do momento | TRANSCRICAO | [09:00] Marcos; [09:43] Diego; [09:52] Larissa; [09:44] Sofia |
+| PRD-FR-07 | docs/PRD.md | Requisito Funcional | Confirmar a origem do aviso pela assinatura | TRANSCRICAO | [09:19] Sofia; [09:20] Sofia |
+| PRD-FR-08 | docs/PRD.md | Requisito Funcional | Trocar a secret com 24 horas de convivência | TRANSCRICAO | [09:21] Sofia |
+| PRD-FR-09 | docs/PRD.md | Requisito Funcional | Reconhecer avisos repetidos pelo identificador | TRANSCRICAO | [09:25] Diego; [09:26] Larissa |
+| PRD-FR-10 | docs/PRD.md | Requisito Funcional | Retentativas com intervalos crescentes | TRANSCRICAO | [09:17] Diego; [09:17] Larissa; [09:42] Diego |
+| PRD-FR-11 | docs/PRD.md | Requisito Funcional | Guardar as falhas definitivas na DLQ | TRANSCRICAO | [09:18] Diego |
+| PRD-FR-12 | docs/PRD.md | Requisito Funcional | Reprocessar uma falha, com registro de quem pediu | TRANSCRICAO | [09:18] Diego; [09:36] Sofia; [09:36] Larissa |
+| PRD-FR-13 | docs/PRD.md | Requisito Funcional | Consultar as últimas 100 entregas | TRANSCRICAO | [09:34] Marcos |
+| PRD-NFR-01 | docs/PRD.md | Requisito Não Funcional | Primeira tentativa em menos de 10 segundos | TRANSCRICAO | [09:02] Marcos |
+| PRD-NFR-02 | docs/PRD.md | Requisito Não Funcional | 10 segundos para o cliente responder | TRANSCRICAO | [09:42] Diego |
+| PRD-NFR-03 | docs/PRD.md | Requisito Não Funcional | Conteúdo de no máximo 64 KB | TRANSCRICAO | [09:24] Larissa; [09:23] Sofia |
+| PRD-NFR-04 | docs/PRD.md | Requisito Não Funcional | Reiniciar a API não interrompe as entregas | TRANSCRICAO | [09:11] Diego |
+| PRD-NFR-05 | docs/PRD.md | Requisito Não Funcional | Só endereços https | TRANSCRICAO | [09:23] Sofia |
+| PRD-NFR-06 | docs/PRD.md | Requisito Não Funcional | Uma secret por webhook | TRANSCRICAO | [09:21] Sofia |
+| PRD-NFR-07 | docs/PRD.md | Requisito Não Funcional | Autenticação para gerenciar e `ADMIN` para reprocessar | TRANSCRICAO | [09:37] Sofia; [09:36] Larissa |
+| PRD-NFR-08 | docs/PRD.md | Requisito Não Funcional | Status e evento juntos, sem depender do cliente | TRANSCRICAO | [09:40] Bruno; [09:06] Diego; [09:04] Bruno |
+| PRD-NFR-09 | docs/PRD.md | Requisito Não Funcional | Entrega pelo menos uma vez ou DLQ | TRANSCRICAO | [09:24] Diego; [09:26] Larissa; [09:18] Diego |
+| PRD-NFR-10 | docs/PRD.md | Requisito Não Funcional | Ordem por pedido, com um só processo de entrega | TRANSCRICAO | [09:12] Diego; [09:13] Larissa |
+| PRD-NFR-11 | docs/PRD.md | Requisito Não Funcional | Registro de quem reprocessou | TRANSCRICAO | [09:36] Sofia |
+| PRD-NFR-12 | docs/PRD.md | Requisito Não Funcional | Banco e padrões existentes, sem infraestrutura nova | TRANSCRICAO | [09:07] Diego; [09:30] Larissa |
+| PRD-DEC-01 | docs/PRD.md | Decisão | Registrar o evento no banco atual, junto com a mudança | TRANSCRICAO | [09:08] Larissa; [09:06] Diego; [09:07] Diego |
+| PRD-DEC-02 | docs/PRD.md | Decisão | Processo separado que verifica a cada 2 segundos | TRANSCRICAO | [09:10] Larissa; [09:11] Diego; [09:13] Larissa |
+| PRD-DEC-03 | docs/PRD.md | Decisão | Desistir depois de quase 15 horas e guardar a falha | TRANSCRICAO | [09:17] Larissa; [09:17] Diego; [09:15] Diego |
+| PRD-DEC-04 | docs/PRD.md | Decisão | Aceitar repetição em vez de arriscar perder | TRANSCRICAO | [09:26] Larissa; [09:25] Diego |
+| PRD-DEC-05 | docs/PRD.md | Decisão | Assinatura com uma secret por webhook | TRANSCRICAO | [09:22] Sofia; [09:21] Sofia |
+| PRD-DEC-06 | docs/PRD.md | Decisão | Seguir os padrões do projeto | TRANSCRICAO | [09:30] Larissa |
+| PRD-DEC-07 | docs/PRD.md | Decisão | Enviar os dados do momento da mudança | TRANSCRICAO | [09:52] Larissa; [09:52] Bruno |
+| PRD-DEP-01 | docs/PRD.md | Dependência | Revisão de segurança de pelo menos dois dias úteis | TRANSCRICAO | [09:46] Sofia; [09:49] Sofia |
+| PRD-DEP-02 | docs/PRD.md | Dependência | Documentação no portal do desenvolvedor | TRANSCRICAO | [09:26] Marcos; [09:40] Marcos |
+| PRD-DEP-03 | docs/PRD.md | Dependência | Revisão do desenho antes de codar | TRANSCRICAO | [09:50] Larissa |
+| PRD-DEP-04 | docs/PRD.md | Dependência | Cliente expõe https, confere a assinatura e descarta repetições | TRANSCRICAO | [09:23] Sofia; [09:20] Sofia; [09:25] Diego |
+| PRD-DEP-05 | docs/PRD.md | Dependência | A mudança de status passa a registrar o evento | TRANSCRICAO | [09:40] Bruno |
+| PRD-DEP-06 | docs/PRD.md | Dependência | Corrigir três defeitos do código atual | CODIGO | src/modules/orders/order.service.ts; src/shared/logger/index.ts; src/modules/auth/auth.schemas.ts |
+| PRD-RISK-01 | docs/PRD.md | Risco | Avisos de pedidos de outra empresa | TRANSCRICAO | [09:37] Sofia; [09:32] Marcos |
+| PRD-RISK-02 | docs/PRD.md | Risco | Clientes que não respondem atrasam os outros | TRANSCRICAO | [09:42] Diego; [09:12] Diego |
+| PRD-RISK-03 | docs/PRD.md | Risco | Prazo da Atlas | TRANSCRICAO | [09:45] Marcos; [09:46] Larissa; [09:46] Sofia; [09:00] Marcos |
+| PRD-RISK-04 | docs/PRD.md | Risco | Log e cadastro de usuário não protegem como se espera | CODIGO | src/shared/logger/index.ts; src/modules/auth/auth.schemas.ts |
+| PRD-RISK-05 | docs/PRD.md | Risco | Mudanças simultâneas geram avisos duplicados | CODIGO | src/modules/orders/order.service.ts |
+| PRD-RISK-06 | docs/PRD.md | Risco | Cliente não descarta repetições | TRANSCRICAO | [09:25] Sofia; [09:26] Marcos |
+| PRD-RISK-07 | docs/PRD.md | Risco | Cliente não sabe que o webhook parou | TRANSCRICAO | [09:37] Marcos; [09:37] Larissa |
+| PRD-RISK-08 | docs/PRD.md | Risco | Webhook que aponta para a rede interna | TRANSCRICAO | [09:23] Sofia |
+| PRD-AC-01 | docs/PRD.md | Critério de aceite | Cadastro devolve a secret e recusa http | TRANSCRICAO | [09:31] Marcos; [09:23] Sofia |
+| PRD-AC-02 | docs/PRD.md | Critério de aceite | Listagem só do cliente informado, sem secret | TRANSCRICAO | [09:33] Bruno; [09:31] Marcos |
+| PRD-AC-03 | docs/PRD.md | Critério de aceite | Edição vale para as mudanças seguintes, e http é recusado | TRANSCRICAO | [09:33] Bruno; [09:33] Marcos; [09:23] Sofia; [09:21] Bruno |
+| PRD-AC-04 | docs/PRD.md | Critério de aceite | Webhook removido não recebe avisos | TRANSCRICAO | [09:33] Bruno |
+| PRD-AC-05 | docs/PRD.md | Critério de aceite | Status fora da lista não gera aviso | TRANSCRICAO | [09:33] Marcos |
+| PRD-AC-06 | docs/PRD.md | Critério de aceite | Primeira tentativa em menos de 10 segundos, mesmo com clientes parados | TRANSCRICAO | [09:02] Marcos; [09:42] Diego; [09:12] Diego |
+| PRD-AC-07 | docs/PRD.md | Critério de aceite | Aviso com os dados do momento, o cadastro que o recebeu e sem itens | TRANSCRICAO | [09:43] Diego; [09:52] Larissa; [09:44] Sofia |
+| PRD-AC-08 | docs/PRD.md | Critério de aceite | Assinatura confere e acusa alteração | TRANSCRICAO | [09:19] Sofia; [09:22] Sofia |
+| PRD-AC-09 | docs/PRD.md | Critério de aceite | Duas secrets válidas por 24 horas | TRANSCRICAO | [09:21] Sofia |
+| PRD-AC-10 | docs/PRD.md | Critério de aceite | Mesmo identificador em todas as tentativas | TRANSCRICAO | [09:25] Diego |
+| PRD-AC-11 | docs/PRD.md | Critério de aceite | Retentativas nos cinco intervalos e DLQ no fim | TRANSCRICAO | [09:17] Larissa; [09:18] Diego |
+| PRD-AC-12 | docs/PRD.md | Critério de aceite | Só `ADMIN` reprocessa, com registro, e gerenciar exige autenticação | TRANSCRICAO | [09:36] Sofia; [09:36] Larissa; [09:32] Larissa |
+| PRD-AC-13 | docs/PRD.md | Critério de aceite | Histórico com até 100 entregas | TRANSCRICAO | [09:34] Marcos |
+| PRD-AC-14 | docs/PRD.md | Critério de aceite | Falha no registro desfaz a mudança, e cliente fora do ar não | TRANSCRICAO | [09:40] Bruno; [09:04] Bruno |
+| PRD-AC-15 | docs/PRD.md | Critério de aceite | Sem resposta em 10 segundos conta como falha | TRANSCRICAO | [09:42] Diego |
+| PRD-AC-16 | docs/PRD.md | Critério de aceite | Conteúdo acima de 64 KB não é enviado | TRANSCRICAO | [09:24] Larissa; [09:23] Sofia |
+| PRD-AC-17 | docs/PRD.md | Critério de aceite | Reiniciar a API não interrompe entregas | TRANSCRICAO | [09:11] Diego |
+| PRD-TEST-01 | docs/PRD.md | Teste | Testes de ponta a ponta | TRANSCRICAO | [09:46] Larissa |
+| PRD-TEST-02 | docs/PRD.md | Teste | Testes de integração da API | CODIGO | tests/orders.test.ts; package.json |
+| PRD-TEST-03 | docs/PRD.md | Teste | Testes de falha do cliente | TRANSCRICAO | [09:42] Diego; [09:15] Diego |
+| PRD-TEST-04 | docs/PRD.md | Teste | Testes de mudanças simultâneas | CODIGO | src/modules/orders/order.service.ts |
+| PRD-TEST-05 | docs/PRD.md | Teste | Revisão de segurança antes do lançamento | TRANSCRICAO | [09:46] Sofia |
