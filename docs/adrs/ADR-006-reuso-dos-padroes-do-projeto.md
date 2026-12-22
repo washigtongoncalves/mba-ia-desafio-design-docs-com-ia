@@ -1,0 +1,75 @@
+# ADR-006: Reuso dos padrões existentes do projeto
+
+- **Status:** Aceito
+- **Data:** quinta-feira (data não informada na transcrição). Registrado em 22/12/2026
+- **Decisores:** Bruno propôs, Larissa fechou
+- **ADRs relacionados:** [ADR-005](./ADR-005-hmac-sha256-com-secret-por-endpoint.md) (a secret que o logger precisa esconder)
+
+## Contexto
+
+O código tem um padrão claro. Cada domínio é um módulo em `src/modules`, com controller, service, repository, routes e schemas. `src/modules/customers` é um bom exemplo. A exceção é `src/modules/auth`, que usa o repository de usuários.
+
+Erros de negócio herdam de `AppError` e têm códigos como `INSUFFICIENT_STOCK`. Um middleware central os transforma em resposta, o log usa Pino em todo o projeto, a entrada é validada com Zod, e `requireRole` restringe rotas por papel.
+
+A questão era se webhooks seguiriam esse caminho ou trariam estrutura própria.
+
+## Decisão
+
+Webhooks são um módulo como os outros. Reaproveitamos ao máximo o que existe: a estrutura de módulos, `AppError`, o middleware de erro, o Pino, os schemas Zod, o padrão de códigos de erro e o `requireRole`. Todo código de erro do módulo começa com `WEBHOOK_`, e os identificadores são UUID, como no resto do projeto.
+
+Nenhuma biblioteca nova de log ou de tratamento de erro entra por causa desta feature.
+
+## Alternativas Consideradas
+
+### ADR-006-ALT-01: Estrutura e bibliotecas próprias para webhooks (inferido)
+A reunião não discutiu esta opção.
+- **Prós:** liberdade para escolher ferramentas feitas para entrega de webhooks
+- **Contras:** dois jeitos de fazer a mesma coisa no projeto, com mais dependências para um time pequeno
+- **Por que não:** o padrão atual já cobre o que o módulo precisa
+
+## Consequências
+
+### Positivas
+- Quem conhece um módulo entende o de webhooks.
+- Autenticação, validação e formato de erro ficam iguais aos do resto da API.
+- Nenhuma dependência nova para log, validação ou tratamento de erro.
+
+### Negativas
+- O módulo herda também os limites do que reaproveita. Bruno esperava que o middleware de erro servisse "sem precisar mudar nada". Isso vale para os erros que herdam de `AppError`, mas o código mostra outros limites:
+
+| O que existe | Limite para webhooks | Onde se resolve |
+| --- | --- | --- |
+| Logger | Não esconde `secret` (`src/shared/logger/index.ts`) | Código compartilhado |
+| `requireRole` | Funciona, mas o cadastro público aceita o papel `ADMIN` (`src/modules/auth/auth.schemas.ts`) | Código compartilhado |
+| Middleware de erro | Quebra quando o MySQL acusa valor duplicado, e responde 500 em vez de 409 (`src/middlewares/error.middleware.ts`). Só importa se as tabelas de webhook tiverem valor único | Código compartilhado |
+| `NotFoundError` | Só responde `NOT_FOUND`, sem o prefixo `WEBHOOK_` (`src/shared/errors/http-errors.ts`) | No módulo, com um erro próprio a partir de `AppError` |
+| Validação Zod | Todo erro sai como `VALIDATION_ERROR` (`src/middlewares/validate.middleware.ts`) | No módulo, só para a URL. Os demais erros de formato seguem sem o prefixo |
+
+- Corrigir os três primeiros afeta os outros módulos (inferido).
+
+**Trade-off:** aceitamos os limites e os ajustes do código compartilhado, em troca de consistência e de não manter um segundo conjunto de padrões.
+
+## Pontos em aberto
+
+- **Quem faz os ajustes.** Falta decidir se as três correções no código compartilhado entram na feature ou são tratadas antes, à parte.
+- **Código para URL sem https.** Sofia pediu a validação no schema Zod, e Bruno citou `WEBHOOK_INVALID_URL`. Hoje um erro de schema não sai com esse código. Proposta a confirmar: o próprio módulo recusar a URL, com o código citado por Bruno.
+- **Exceção ao prefixo.** Pela regra de Larissa, todo código do módulo começa com `WEBHOOK_`, mas os erros de formato saem como `VALIDATION_ERROR`, igual ao resto da API. Falta confirmar essa exceção.
+- **Acesso por cliente.** Qualquer usuário autenticado pode gerenciar webhooks "por enquanto". Marcos disse que há usuários que representam o cliente, mas o modelo de dados não faz essa ligação (`prisma/schema.prisma`). Nada impede cadastrar um webhook para outra empresa.
+
+## Referências
+
+- [09:23] Sofia: https validado no schema Zod
+- [09:27] Bruno: estrutura de módulos
+- [09:28] Bruno: `AppError` e códigos de erro
+- [09:29] Larissa: prefixo `WEBHOOK_`
+- [09:29] Bruno: Pino e middleware de erro, "não vamos botar nada novo"
+- [09:30] Larissa: decisão fechada
+- [09:32] Marcos: usuários que representam o cliente
+- [09:36] Larissa: reaproveitar o `requireRole`
+- [09:37] Sofia: qualquer papel autenticado, por enquanto
+- [09:51] Larissa: UUID, como no resto do projeto
+- `src/shared/errors/http-errors.ts`: classes de erro e seus códigos
+- `src/middlewares/error.middleware.ts`: tratamento central de erros
+- `src/middlewares/validate.middleware.ts`: validação com Zod
+- `src/shared/logger/index.ts`: configuração do Pino
+- `src/modules/auth/auth.schemas.ts`: papel aceito no cadastro
