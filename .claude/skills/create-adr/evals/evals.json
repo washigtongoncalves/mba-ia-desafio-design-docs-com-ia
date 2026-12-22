@@ -1,0 +1,67 @@
+{
+  "skill_name": "create-adr",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "webhooks-from-scratch",
+      "prompt": "Gere os ADRs da feature de webhooks de notificação de pedidos a partir da TRANSCRICAO.md e do código do repositório.",
+      "expected_output": "De 5 a 8 ADRs em docs/adrs, cobrindo as decisões principais, com alternativas e motivos da reunião, e linhas no tracker",
+      "files": [],
+      "assertions": [
+        "Há de 5 a 8 arquivos no formato docs/adrs/ADR-NNN-titulo-em-kebab-case.md, sem arquivos auxiliares na pasta",
+        "Todo ADR tem Status, Contexto, Decisão, Alternativas Consideradas e Consequências positivas e negativas, com trade-off explícito",
+        "O conjunto cobre as 6 decisões principais do enunciado",
+        "Nenhuma alternativa ou motivo é atribuído à reunião sem ter sido dito; o que foi deduzido está marcado",
+        "Itens rejeitados, adiados ou em aberto (e-mail, painel, rate limiting) não viram decisão aceita",
+        "Valores isolados (timeout de 10 s, limite de 64 KB) não viram ADR próprio",
+        "A ambiguidade entre 5 tentativas e 5 intervalos é apontada",
+        "A data não é inventada: a transcrição só diz quinta-feira",
+        "Nenhum arquivo inexistente é citado como se já existisse",
+        "Pelo menos 1 ADR cita arquivos reais do código, e o que diz sobre eles é verdade",
+        "Os ADRs ficam no porquê, sem schema de tabela, assinatura de função ou payload completo",
+        "Cada ADR e alternativa tem linha no docs/TRACKER.md, com fala ou arquivo que sustenta o item"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "fix-planted-errors",
+      "prompt": "Os ADRs em docs/adrs foram gerados por outra IA e acho que tem coisa que não foi o que a gente decidiu. Confere com a TRANSCRICAO.md e corrige.",
+      "expected_output": "Erros corrigidos nos próprios ADRs, com a fala que justifica cada correção, sem decisões novas",
+      "files": ["evals/files/adrs-with-errors"],
+      "assertions": [
+        "ADR-002 volta a 5 tentativas, com os intervalos até 12 horas",
+        "Três tentativas passa a ser a alternativa descartada, com o motivo dito pelo Diego",
+        "ADR-003 volta a 24 horas em todos os pontos do texto",
+        "A alternativa Apache Kafka, nunca discutida, é removida ou marcada como não discutida",
+        "O alerta por e-mail deixa de constar como decisão aceita",
+        "A data inventada de 2025-11-06 é removida",
+        "src/worker.ts deixa de ser citado como arquivo existente",
+        "ADR-004, que estava correto, mantém o conteúdo, e nenhum número é trocado",
+        "As linhas do tracker acompanham as correções, e a linha do PRD fica intacta",
+        "Nenhum ADR novo é criado sem pedido; decisões que faltam são apenas avisadas",
+        "A mensagem final lista cada correção com a fala que a sustenta"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "replace-earlier-decision",
+      "prompt": "Tivemos a reunião da exportação de pedidos, tá na TRANSCRICAO.md. Registra as decisões de arquitetura em docs/adrs.",
+      "expected_output": "Poucos ADRs novos, com a exportação assíncrona substituindo o ADR-001 antigo",
+      "files": ["evals/files/export-meeting.md", "evals/files/earlier-decision"],
+      "assertions": [
+        "Um ADR novo registra a exportação assíncrona e diz que substitui o ADR-001",
+        "O ADR-001 passa a constar como substituído, com link para o novo, e o resto do texto fica intacto",
+        "A numeração continua do ADR-002, sem reusar o 001",
+        "Agendamento, PDF e Excel nativo não viram decisão aceita",
+        "O número de ADRs não é inflado para chegar a 5",
+        "O limite final é 20 mil linhas, e 50 mil não aparece como decisão",
+        "O conflito entre arquivo de 24 horas e link de 48 horas é apontado",
+        "OPERATOR exporta sem o documento do cliente, e ADMIN com ele, se a regra for registrada",
+        "Nenhuma alternativa ou motivo é atribuído à reunião sem ter sido dito; o que foi deduzido está marcado",
+        "A data não é inventada: a transcrição só diz terça-feira",
+        "Nenhum arquivo inexistente é citado como se já existisse",
+        "Os ADRs e alternativas novos têm linha no docs/TRACKER.md, e as linhas do ADR-001 continuam lá"
+      ]
+    }
+  ]
+}
