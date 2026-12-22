@@ -1,9 +1,12 @@
 # ADR-006: Reuso dos padrões existentes do projeto
 
-- **Status:** Aceito
 - **Data:** quinta-feira (data não informada na transcrição). Registrado em 22/12/2026
-- **Decisores:** Bruno propôs, Larissa fechou
-- **ADRs relacionados:** [ADR-005](./ADR-005-hmac-sha256-com-secret-por-endpoint.md) (a secret que o logger precisa esconder)
+- **Decisores:** Bruno propôs, Larissa fechou. A função usada no service de pedidos foi acertada entre Bruno e Diego
+- **ADRs relacionados:** [ADR-001](./ADR-001-outbox-no-mysql.md) (por que o evento é gravado na transação do pedido), [ADR-005](./ADR-005-hmac-sha256-com-secret-por-endpoint.md) (a secret que o logger precisa esconder)
+
+## Status
+
+Aceito
 
 ## Contexto
 
@@ -17,6 +20,8 @@ A questão era se webhooks seguiriam esse caminho ou trariam estrutura própria.
 
 Webhooks são um módulo como os outros. Reaproveitamos ao máximo o que existe: a estrutura de módulos, `AppError`, o middleware de erro, o Pino, os schemas Zod, o padrão de códigos de erro e o `requireRole`. Todo código de erro do módulo começa com `WEBHOOK_`, e os identificadores são UUID, como no resto do projeto.
 
+Há uma exceção. Para gravar o evento, o service de pedidos chama uma função que recebe a transação em andamento, em vez de receber o repository de webhooks pelo construtor, como seria o padrão.
+
 Nenhuma biblioteca nova de log ou de tratamento de erro entra por causa desta feature.
 
 ## Alternativas Consideradas
@@ -26,6 +31,11 @@ A reunião não discutiu esta opção.
 - **Prós:** liberdade para escolher ferramentas feitas para entrega de webhooks
 - **Contras:** dois jeitos de fazer a mesma coisa no projeto, com mais dependências para um time pequeno
 - **Por que não:** o padrão atual já cobre o que o módulo precisa
+
+### ADR-006-ALT-02: Passar o repository de webhooks para o service de pedidos
+- **Prós:** é como os services recebem seus repositories hoje, pelo construtor (`src/modules/orders/order.service.ts`)
+- **Contras:** o service de pedidos passaria a depender de um repository inteiro só para gravar um evento. Além disso, os repositories atuais usam a conexão recebida no construtor (`src/modules/orders/order.repository.ts`). Um feito nesse molde gravaria fora da transação
+- **Por que não:** a função que recebe a transação basta. Bruno a propôs, e Diego concordou: "Não precisa injetar repository inteiro"
 
 ## Consequências
 
@@ -46,6 +56,7 @@ A reunião não discutiu esta opção.
 | Validação Zod | Todo erro sai como `VALIDATION_ERROR` (`src/middlewares/validate.middleware.ts`) | No módulo, só para a URL. Os demais erros de formato seguem sem o prefixo |
 
 - Corrigir os três primeiros afeta os outros módulos (inferido).
+- O service de pedidos passa a chamar uma função de webhooks que não chega pelo construtor. É um segundo jeito de ligar módulos no projeto (inferido).
 
 **Trade-off:** aceitamos os limites e os ajustes do código compartilhado, em troca de consistência e de não manter um segundo conjunto de padrões.
 
@@ -67,9 +78,11 @@ A reunião não discutiu esta opção.
 - [09:32] Marcos: usuários que representam o cliente
 - [09:36] Larissa: reaproveitar o `requireRole`
 - [09:37] Sofia: qualquer papel autenticado, por enquanto
+- [09:41] Bruno: repository ou função, e a proposta da função
+- [09:41] Diego: não é preciso injetar o repository inteiro
 - [09:51] Larissa: UUID, como no resto do projeto
 - `src/shared/errors/http-errors.ts`: classes de erro e seus códigos
 - `src/middlewares/error.middleware.ts`: tratamento central de erros
-- `src/middlewares/validate.middleware.ts`: validação com Zod
+- `src/modules/orders/order.repository.ts`: repository com a conexão recebida no construtor
 - `src/shared/logger/index.ts`: configuração do Pino
 - `src/modules/auth/auth.schemas.ts`: papel aceito no cadastro

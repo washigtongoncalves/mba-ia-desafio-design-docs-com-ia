@@ -7,10 +7,13 @@ MADR style, with the sections the challenge requires. Keep the order and the tit
 ```markdown
 # ADR-NNN: [decisão em uma frase curta]
 
-- **Status:** Aceito
 - **Data:** [data da decisão]
 - **Decisores:** [quem propôs e quem fechou]
 - **ADRs relacionados:** [ADR-NNN](./ADR-NNN-titulo.md) ([relação em poucas palavras])
+
+## Status
+
+Aceito
 
 ## Contexto
 
@@ -68,7 +71,7 @@ Leave out "ADRs relacionados" and "Pontos em aberto" when there is nothing to pu
 ## Replacing a decision
 
 1. Write a new ADR with the next number. In the header, add `- **Substitui:** [ADR-NNN](./ADR-NNN-titulo.md)`. In "Contexto", say what changed since the old decision. The old option goes under "Alternativas Consideradas".
-2. In the old ADR, change only the status: `- **Status:** Substituído por [ADR-MMM](./ADR-MMM-titulo.md)`. The rest stays as it is, because it explains what the team knew at the time.
+2. In the old ADR, change only the "Status" section: `Substituído por [ADR-MMM](./ADR-MMM-titulo.md)`. The rest stays as it is, because it explains what the team knew at the time.
 3. Keep the old ADR's rows in the tracker.
 
 If only part of the old decision changed, the new ADR restates the whole decision as it stands now, so nobody has to combine two documents to know what applies.

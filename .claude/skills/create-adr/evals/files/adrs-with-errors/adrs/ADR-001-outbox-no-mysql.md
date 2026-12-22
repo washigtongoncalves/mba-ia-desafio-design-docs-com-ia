@@ -1,9 +1,12 @@
 # ADR-001: Outbox no MySQL
 
-- **Status:** Aceito
 - **Data:** quinta-feira (data não informada na transcrição)
 - **Decisores:** Diego propôs, Larissa fechou
 - **ADRs relacionados:** [ADR-002](./ADR-002-reenvio-com-backoff-e-dlq.md) (trata os eventos que falham no envio)
+
+## Status
+
+Aceito
 
 ## Contexto
 

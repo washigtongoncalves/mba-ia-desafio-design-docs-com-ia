@@ -1,8 +1,11 @@
 # ADR-003: Assinatura HMAC-SHA256 com secret por endpoint
 
-- **Status:** Aceito
 - **Data:** quinta-feira (data não informada na transcrição)
 - **Decisores:** Sofia
+
+## Status
+
+Aceito
 
 ## Contexto
 

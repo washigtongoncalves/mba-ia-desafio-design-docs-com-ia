@@ -1,9 +1,12 @@
 # ADR-002: Reenvio com backoff e DLQ em tabela separada
 
-- **Status:** Aceito
 - **Data:** 2025-11-06
 - **Decisores:** Diego propôs, Larissa fechou
 - **ADRs relacionados:** [ADR-001](./ADR-001-outbox-no-mysql.md) (origem dos eventos enviados), [ADR-004](./ADR-004-entrega-at-least-once.md) (o reenvio pode gerar duplicatas)
+
+## Status
+
+Aceito
 
 ## Contexto
 

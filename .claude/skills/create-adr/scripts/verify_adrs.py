@@ -13,7 +13,8 @@ import sys
 import unicodedata
 from pathlib import Path
 
-SECTIONS = ["Contexto", "Decisão", "Alternativas Consideradas", "Consequências", "Referências"]
+SECTIONS = ["Status", "Contexto", "Decisão", "Alternativas Consideradas", "Consequências", "Referências"]
+STATUS = r"^(Proposto\b|Aceito\b|Rejeitado\b|Obsoleto\b|Substituído por \[ADR-\d{3}\])"
 FILENAME = re.compile(r"ADR-(\d{3})-[a-z0-9]+(?:-[a-z0-9]+)*\.md")
 ROW_ID = re.compile(r"ADR-\d{3}(?:-ALT-\d{2})?")
 ALT_ID = re.compile(r"\bADR-\d{3}-ALT-\d{2}\b")
@@ -112,9 +113,12 @@ def main():
             elif not sec[norm(s)].strip():
                 err(f"empty section: {s}")
 
-        status = field(header, "Status") or ""
-        if not re.match(r"(Proposto|Aceito|Rejeitado|Obsoleto|Substituído por \[ADR-\d{3}\])", status):
-            err(f"invalid or missing status: {status or '(none)'}")
+        status = sec.get("status", "").strip()
+        values = re.findall(STATUS, status, flags=re.M)
+        if status and (len(values) != 1 or not re.match(STATUS, status)):
+            err(f"invalid status, expected exactly one value: {status}")
+        if field(header, "Status"):
+            err("status in the header, it belongs only in the 'Status' section")
         if not field(header, "Data"):
             err("missing date")
 
@@ -172,7 +176,7 @@ def main():
         header = sections(adrs[adr][1])[""]
         replaced = re.findall(r"\[(ADR-\d{3})\]", field(header, "Substitui") or "")
         for old in replaced:
-            if old in adrs and f"Substituído por [{adr}]" not in sections(adrs[old][1])[""]:
+            if old in adrs and f"Substituído por [{adr}]" not in sections(adrs[old][1]).get("status", ""):
                 errors.append(f"{adr} replaces {old}, but the status of {old} does not say so")
 
     rows = list(tracker_rows(tracker))

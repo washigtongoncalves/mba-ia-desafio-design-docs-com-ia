@@ -1,9 +1,12 @@
 # ADR-003: Retry com backoff e DLQ em tabela separada
 
-- **Status:** Aceito
 - **Data:** quinta-feira (data não informada na transcrição). Registrado em 22/12/2026
 - **Decisores:** Diego propôs, Larissa fechou, com aceite de Marcos para a janela de quase 15 horas. Sofia definiu quem pode reprocessar
 - **ADRs relacionados:** [ADR-002](./ADR-002-worker-separado-com-polling.md) (o worker que faz as retentativas), [ADR-004](./ADR-004-entrega-at-least-once-com-x-event-id.md) (retentativas podem duplicar entregas), [ADR-007](./ADR-007-payload-gravado-pronto-na-outbox.md) (o que é enviado em cada tentativa)
+
+## Status
+
+Aceito
 
 ## Contexto
 

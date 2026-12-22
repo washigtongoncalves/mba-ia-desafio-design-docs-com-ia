@@ -1,9 +1,12 @@
 # ADR-002: Worker em processo separado, com polling de 2 segundos
 
-- **Status:** Aceito
 - **Data:** quinta-feira (data não informada na transcrição). Registrado em 22/12/2026
 - **Decisores:** Diego propôs, Larissa fechou, com aceite de Marcos para o intervalo
 - **ADRs relacionados:** [ADR-001](./ADR-001-outbox-no-mysql.md) (a tabela que o worker lê), [ADR-003](./ADR-003-retry-com-backoff-e-dlq.md) (as retentativas afetam a ordem de entrega)
+
+## Status
+
+Aceito
 
 ## Contexto
 

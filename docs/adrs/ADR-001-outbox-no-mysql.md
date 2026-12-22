@@ -1,9 +1,12 @@
 # ADR-001: Outbox no MySQL para registrar os eventos
 
-- **Status:** Aceito
 - **Data:** quinta-feira (data não informada na transcrição). Registrado em 22/12/2026
 - **Decisores:** Diego propôs, Larissa fechou, com apoio de Bruno
-- **ADRs relacionados:** [ADR-002](./ADR-002-worker-separado-com-polling.md) (como a outbox é lida), [ADR-004](./ADR-004-entrega-at-least-once-com-x-event-id.md) (o identificador criado ao gravar), [ADR-007](./ADR-007-payload-gravado-pronto-na-outbox.md) (o que cada linha guarda)
+- **ADRs relacionados:** [ADR-002](./ADR-002-worker-separado-com-polling.md) (como a outbox é lida), [ADR-004](./ADR-004-entrega-at-least-once-com-x-event-id.md) (o identificador criado ao gravar), [ADR-006](./ADR-006-reuso-dos-padroes-do-projeto.md) (como o service de pedidos grava o evento), [ADR-007](./ADR-007-payload-gravado-pronto-na-outbox.md) (o que cada linha guarda)
+
+## Status
+
+Aceito
 
 ## Contexto
 
