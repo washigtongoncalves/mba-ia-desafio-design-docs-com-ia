@@ -65,7 +65,7 @@ A reunião não discutiu esta opção.
 - **ADR-006-ABERTO-01: Quem faz os ajustes.** Falta decidir se as três correções no código compartilhado entram na feature ou são tratadas antes, à parte.
 - **ADR-006-ABERTO-02: Código para URL sem https.** Sofia pediu a validação no schema Zod, e Bruno citou `WEBHOOK_INVALID_URL`. Hoje um erro de schema não sai com esse código. Proposta a confirmar: o próprio módulo recusar a URL, com o código citado por Bruno.
 - **ADR-006-ABERTO-03: Exceção ao prefixo.** Pela regra de Larissa, todo código do módulo começa com `WEBHOOK_`, mas os erros de formato saem como `VALIDATION_ERROR`, igual ao resto da API. Falta confirmar essa exceção.
-- **ADR-006-ABERTO-04: Acesso por cliente.** Qualquer usuário autenticado pode gerenciar webhooks "por enquanto". Marcos disse que há usuários que representam o cliente, mas o modelo de dados não faz essa ligação (`prisma/schema.prisma`). Nada impede cadastrar um webhook para outra empresa.
+- **ADR-006-ABERTO-04: Acesso por cliente.** Qualquer usuário autenticado pode gerenciar webhooks "por enquanto". Marcos disse que há usuários que representam o cliente, mas o modelo de dados não faz essa ligação (`prisma/schema.prisma`). Nada impede cadastrar um webhook para outra empresa, e o cadastro público deixa qualquer pessoa criar um usuário (`src/modules/auth/auth.routes.ts`).
 
 ## Referências
 
@@ -86,3 +86,4 @@ A reunião não discutiu esta opção.
 - `src/modules/orders/order.repository.ts`: repository com a conexão recebida no construtor
 - `src/shared/logger/index.ts`: configuração do Pino
 - `src/modules/auth/auth.schemas.ts`: papel aceito no cadastro
+- `src/modules/auth/auth.routes.ts`: cadastro de usuário sem login

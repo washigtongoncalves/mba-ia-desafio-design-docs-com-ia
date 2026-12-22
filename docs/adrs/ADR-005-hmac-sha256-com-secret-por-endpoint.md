@@ -46,12 +46,12 @@ HMAC-SHA256 foi escolhido por ser o padrão de mercado, com biblioteca disponív
 ## Pontos em aberto
 
 - **ADR-005-ABERTO-01: `X-Timestamp` fora da assinatura.** Diego incluiu esse header para o cliente detectar replay attack. Como a assinatura cobre só o corpo, um atacante pode trocar o horário sem invalidá-la. É o ponto mais urgente: mudar o que se assina depois quebra os clientes já integrados.
-- **ADR-005-ABERTO-02: Vazamento confirmado.** A reunião não previu uma troca imediata, sem as 24 horas.
+- **ADR-005-ABERTO-02: Vazamento confirmado.** A reunião não previu uma troca imediata, sem as 24 horas. Se a proposta do ADR-005-ABERTO-03 for aceita, o cliente pode deixar de aceitar a secret antiga na hora, porque as entregas já saem assinadas também com a nova.
 - **ADR-005-ABERTO-03: Assinatura durante a rotação.** Não foi dito com qual secret assinar. Proposta a confirmar: enviar as duas assinaturas no `X-Signature`.
 - **ADR-005-ABERTO-04: Como guardar a secret.** Não foi discutido. Proposta a confirmar: cifrada, com chave própria em variável de ambiente.
 - **ADR-005-ABERTO-05: Secret no log.** O logger atual não esconde campos chamados `secret` (`src/shared/logger/index.ts`).
 
-Proposta: Sofia decidir o primeiro antes do início do código, porque a revisão de segurança que ela pediu só acontece no fim, antes do deploy. Os demais podem ir para essa revisão.
+Proposta: Sofia decidir os três primeiros antes do início do código, porque a revisão de segurança que ela pediu só acontece no fim, antes do deploy, e os três afetam o contrato com o cliente. Os demais podem ir para essa revisão.
 
 ## Referências
 

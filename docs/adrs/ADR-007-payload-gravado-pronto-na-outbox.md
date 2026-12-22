@@ -35,7 +35,7 @@ Assim o evento reflete o pedido como ele estava quando o status mudou. O payload
 
 ### Negativas
 - **ADR-007-CONS-03:** A outbox ocupa mais espaço e guarda uma cópia de dados do pedido (inferido).
-- **ADR-007-CONS-04:** Eventos pendentes mantêm o formato antigo quando o payload muda de versão (inferido).
+- **ADR-007-CONS-04:** Entregas pendentes mantêm o formato antigo quando o payload muda de versão (inferido).
 - **ADR-007-CONS-05:** O cliente pode receber dados já superados e ver outro estado ao consultar `GET /orders/:id` (inferido).
 
 **Trade-off:** (ADR-007-TRADE-01) aceitamos duplicar dados do pedido e entregar um retrato que pode estar superado, em troca de um evento fiel ao momento da mudança.

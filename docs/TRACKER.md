@@ -1,6 +1,8 @@
 # Tracker de Rastreabilidade
 
-Liga cada item dos documentos à sua origem na transcrição ou no código.
+Liga cada item dos documentos à sua origem na transcrição ou no código. Quando há mais de uma origem, elas vêm separadas por ponto e vírgula.
+
+Nem tudo foi dito na reunião. No tipo "Proposta" e nos itens marcados com "(proposta)" ou "(inferido)", a localização mostra a fala ou o arquivo de onde o item parte ou em que a lacuna aparece, e não uma decisão da equipe.
 
 | ID | Documento | Tipo | Conteúdo (resumo) | Fonte | Localização |
 | --- | --- | --- | --- | --- | --- |
@@ -11,10 +13,10 @@ Liga cada item dos documentos à sua origem na transcrição ou no código.
 | ADR-001-CONS-01 | docs/adrs/ADR-001-outbox-no-mysql.md | Consequência positiva | Mudança de status e registro do evento são atômicos | TRANSCRICAO | [09:06] Diego; [09:40] Bruno |
 | ADR-001-CONS-02 | docs/adrs/ADR-001-outbox-no-mysql.md | Consequência positiva | Nenhum serviço novo para operar | TRANSCRICAO | [09:07] Diego |
 | ADR-001-CONS-03 | docs/adrs/ADR-001-outbox-no-mysql.md | Consequência positiva | Cliente lento não atrasa a mudança de status | TRANSCRICAO | [09:04] Bruno; [09:06] Diego |
-| ADR-001-CONS-04 | docs/adrs/ADR-001-outbox-no-mysql.md | Consequência negativa | Transação de `changeStatus` com uma consulta e gravações a mais | TRANSCRICAO | [09:40] Bruno; [09:34] Bruno |
+| ADR-001-CONS-04 | docs/adrs/ADR-001-outbox-no-mysql.md | Consequência negativa | Transação de `changeStatus` com uma consulta e gravações a mais (inferido) | TRANSCRICAO | [09:40] Bruno; [09:34] Bruno |
 | ADR-001-CONS-05 | docs/adrs/ADR-001-outbox-no-mysql.md | Consequência negativa | Problema na outbox impede a mudança de status | TRANSCRICAO | [09:40] Bruno |
 | ADR-001-CONS-06 | docs/adrs/ADR-001-outbox-no-mysql.md | Consequência negativa | Tabela da outbox cresce sem parar | TRANSCRICAO | [09:07] Bruno; [09:08] Diego |
-| ADR-001-CONS-07 | docs/adrs/ADR-001-outbox-no-mysql.md | Consequência negativa | Webhook cadastrado depois da mudança não recebe o evento | TRANSCRICAO | [09:34] Bruno |
+| ADR-001-CONS-07 | docs/adrs/ADR-001-outbox-no-mysql.md | Consequência negativa | Webhook cadastrado depois da mudança não recebe o evento (inferido) | TRANSCRICAO | [09:34] Bruno |
 | ADR-001-TRADE-01 | docs/adrs/ADR-001-outbox-no-mysql.md | Trade-off | Mais trabalho na transação de pedidos em troca de nunca perder evento | TRANSCRICAO | [09:40] Bruno; [09:07] Diego |
 | ADR-001-ABERTO-01 | docs/adrs/ADR-001-outbox-no-mysql.md | Questão em aberto | Mudanças simultâneas do mesmo pedido gerariam vários eventos (ver RFC-QA-03) | CODIGO | src/modules/orders/order.service.ts |
 | ADR-001-ABERTO-02 | docs/adrs/ADR-001-outbox-no-mysql.md | Questão em aberto | Uma linha na outbox por evento ou por evento e webhook (ver FDD-PREM-01) | TRANSCRICAO | [09:34] Bruno; [09:44] Sofia |
@@ -25,24 +27,24 @@ Liga cada item dos documentos à sua origem na transcrição ou no código.
 | ADR-002-CONS-01 | docs/adrs/ADR-002-worker-separado-com-polling.md | Consequência positiva | Espera de no máximo 2 segundos pela próxima consulta | TRANSCRICAO | [09:09] Diego; [09:10] Larissa |
 | ADR-002-CONS-02 | docs/adrs/ADR-002-worker-separado-com-polling.md | Consequência positiva | API e worker reiniciam de forma independente | TRANSCRICAO | [09:11] Diego |
 | ADR-002-CONS-03 | docs/adrs/ADR-002-worker-separado-com-polling.md | Consequência positiva | Ordem por pedido enquanto nenhuma entrega falha | TRANSCRICAO | [09:12] Diego; [09:15] Diego |
-| ADR-002-CONS-04 | docs/adrs/ADR-002-worker-separado-com-polling.md | Consequência negativa | Mais um processo para implantar e monitorar | TRANSCRICAO | [09:11] Larissa; [09:11] Diego |
-| ADR-002-CONS-05 | docs/adrs/ADR-002-worker-separado-com-polling.md | Consequência negativa | Consultas ao banco a cada 2 segundos, mesmo sem eventos | TRANSCRICAO | [09:09] Diego |
-| ADR-002-CONS-06 | docs/adrs/ADR-002-worker-separado-com-polling.md | Consequência negativa | Worker é ponto único de falha das entregas | TRANSCRICAO | [09:12] Diego; [09:11] Diego |
+| ADR-002-CONS-04 | docs/adrs/ADR-002-worker-separado-com-polling.md | Consequência negativa | Mais um processo para implantar e monitorar (inferido) | TRANSCRICAO | [09:11] Larissa; [09:11] Diego |
+| ADR-002-CONS-05 | docs/adrs/ADR-002-worker-separado-com-polling.md | Consequência negativa | Consultas ao banco a cada 2 segundos, mesmo sem eventos (inferido) | TRANSCRICAO | [09:09] Diego |
+| ADR-002-CONS-06 | docs/adrs/ADR-002-worker-separado-com-polling.md | Consequência negativa | Worker é ponto único de falha das entregas (inferido) | TRANSCRICAO | [09:12] Diego; [09:11] Diego |
 | ADR-002-CONS-07 | docs/adrs/ADR-002-worker-separado-com-polling.md | Consequência negativa | Capacidade de entrega limitada a um processo | TRANSCRICAO | [09:12] Diego; [09:13] Diego |
 | ADR-002-TRADE-01 | docs/adrs/ADR-002-worker-separado-com-polling.md | Trade-off | Até 2 segundos de espera e um só worker em troca de simplicidade e ordem | TRANSCRICAO | [09:10] Larissa; [09:13] Larissa |
 | ADR-002-ABERTO-01 | docs/adrs/ADR-002-worker-separado-com-polling.md | Questão em aberto | Cliente lento atrasa os demais (ver FDD-PREM-07) | TRANSCRICAO | [09:42] Diego; [09:12] Diego |
 | ADR-002-ABERTO-02 | docs/adrs/ADR-002-worker-separado-com-polling.md | Questão em aberto | Saída do estado "processando" se o worker cair (ver FDD-PREM-06) | TRANSCRICAO | [09:08] Diego |
 | ADR-002-ABERTO-03 | docs/adrs/ADR-002-worker-separado-com-polling.md | Questão em aberto | Encerramento atual, se copiado para o worker, interrompe entregas (ver FDD-FLUXO-02) | CODIGO | src/server.ts |
-| ADR-003 | docs/adrs/ADR-003-retry-com-backoff-e-dlq.md | Decisão | 5 tentativas, lidas como 1 inicial e até 5 retentativas, com backoff de 1m, 5m, 30m, 2h e 12h, depois DLQ em tabela separada | TRANSCRICAO | [09:17] Diego; [09:17] Larissa; [09:48] Larissa; [09:18] Diego |
+| ADR-003 | docs/adrs/ADR-003-retry-com-backoff-e-dlq.md | Decisão | 5 tentativas, lidas como 1 inicial e até 5 retentativas, com backoff de 1m, 5m, 30m, 2h e 12h, depois DLQ em tabela separada | TRANSCRICAO | [09:17] Diego; [09:17] Larissa; [09:48] Larissa; [09:18] Diego; [09:36] Sofia; [09:36] Larissa |
 | ADR-003-ALT-01 | docs/adrs/ADR-003-retry-com-backoff-e-dlq.md | Alternativa descartada | Três retentativas | TRANSCRICAO | [09:16] Bruno; [09:16] Diego |
 | ADR-003-ALT-02 | docs/adrs/ADR-003-retry-com-backoff-e-dlq.md | Alternativa descartada | Retentar sem limite | TRANSCRICAO | [09:15] Diego |
 | ADR-003-ALT-03 | docs/adrs/ADR-003-retry-com-backoff-e-dlq.md | Alternativa descartada | Marcar a falha na própria outbox | TRANSCRICAO | [09:17] Larissa; [09:18] Diego |
 | ADR-003-CONS-01 | docs/adrs/ADR-003-retry-com-backoff-e-dlq.md | Consequência positiva | Parada de algumas horas não perde entrega | TRANSCRICAO | [09:16] Diego; [09:17] Diego |
 | ADR-003-CONS-02 | docs/adrs/ADR-003-retry-com-backoff-e-dlq.md | Consequência positiva | Toda entrega termina em sucesso ou na DLQ | TRANSCRICAO | [09:15] Diego |
 | ADR-003-CONS-03 | docs/adrs/ADR-003-retry-com-backoff-e-dlq.md | Consequência positiva | Falhas definitivas guardadas com o motivo | TRANSCRICAO | [09:18] Diego |
-| ADR-003-CONS-04 | docs/adrs/ADR-003-retry-com-backoff-e-dlq.md | Consequência negativa | Espera de até 12 horas pela próxima retentativa | TRANSCRICAO | [09:17] Diego |
+| ADR-003-CONS-04 | docs/adrs/ADR-003-retry-com-backoff-e-dlq.md | Consequência negativa | Espera de até 12 horas pela próxima retentativa (inferido) | TRANSCRICAO | [09:17] Diego |
 | ADR-003-CONS-05 | docs/adrs/ADR-003-retry-com-backoff-e-dlq.md | Consequência negativa | Depois da última retentativa, só ação manual | TRANSCRICAO | [09:18] Diego |
-| ADR-003-CONS-06 | docs/adrs/ADR-003-retry-com-backoff-e-dlq.md | Consequência negativa | Parada maior que 14h36 leva entregas para a DLQ | TRANSCRICAO | [09:17] Diego; [09:17] Marcos |
+| ADR-003-CONS-06 | docs/adrs/ADR-003-retry-com-backoff-e-dlq.md | Consequência negativa | Parada maior que 14h36 leva entregas para a DLQ (inferido) | TRANSCRICAO | [09:17] Diego; [09:17] Marcos |
 | ADR-003-CONS-07 | docs/adrs/ADR-003-retry-com-backoff-e-dlq.md | Consequência negativa | Cliente não é avisado de que o webhook está falhando | TRANSCRICAO | [09:37] Marcos; [09:37] Larissa |
 | ADR-003-TRADE-01 | docs/adrs/ADR-003-retry-com-backoff-e-dlq.md | Trade-off | Trabalho manual nas falhas longas em troca de um limite claro | TRANSCRICAO | [09:15] Diego; [09:17] Marcos; [09:18] Diego |
 | ADR-003-ABERTO-01 | docs/adrs/ADR-003-retry-com-backoff-e-dlq.md | Questão em aberto | 5 ou 6 tentativas ao todo (ver FDD-ABERTO-06) | TRANSCRICAO | [09:48] Larissa; [09:17] Diego |
@@ -55,7 +57,7 @@ Liga cada item dos documentos à sua origem na transcrição ou no código.
 | ADR-004-CONS-01 | docs/adrs/ADR-004-entrega-at-least-once-com-x-event-id.md | Consequência positiva | Na dúvida, o worker tenta de novo | TRANSCRICAO | [09:24] Diego |
 | ADR-004-CONS-02 | docs/adrs/ADR-004-entrega-at-least-once-com-x-event-id.md | Consequência positiva | Regra simples: identificador repetido, evento já recebido | TRANSCRICAO | [09:25] Diego |
 | ADR-004-CONS-03 | docs/adrs/ADR-004-entrega-at-least-once-com-x-event-id.md | Consequência negativa | Deduplicação fica com o cliente | TRANSCRICAO | [09:25] Sofia |
-| ADR-004-CONS-04 | docs/adrs/ADR-004-entrega-at-least-once-com-x-event-id.md | Consequência negativa | Cliente precisa guardar os identificadores recebidos | TRANSCRICAO | [09:25] Diego |
+| ADR-004-CONS-04 | docs/adrs/ADR-004-entrega-at-least-once-com-x-event-id.md | Consequência negativa | Cliente precisa guardar os identificadores recebidos (inferido) | TRANSCRICAO | [09:25] Diego |
 | ADR-004-CONS-05 | docs/adrs/ADR-004-entrega-at-least-once-com-x-event-id.md | Consequência negativa | Regra precisa ser conhecida, com destaque no portal | TRANSCRICAO | [09:26] Marcos |
 | ADR-004-TRADE-01 | docs/adrs/ADR-004-entrega-at-least-once-com-x-event-id.md | Trade-off | Deduplicação com o cliente em troca de não descartar uma entrega na dúvida | TRANSCRICAO | [09:25] Sofia; [09:25] Diego |
 | ADR-004-ABERTO-01 | docs/adrs/ADR-004-entrega-at-least-once-com-x-event-id.md | Questão em aberto | Por quanto tempo o cliente guarda os identificadores | TRANSCRICAO | [09:25] Diego; [09:17] Diego; [09:18] Diego |
@@ -67,8 +69,8 @@ Liga cada item dos documentos à sua origem na transcrição ou no código.
 | ADR-005-CONS-01 | docs/adrs/ADR-005-hmac-sha256-com-secret-por-endpoint.md | Consequência positiva | Cliente confirma a origem e a integridade da entrega | TRANSCRICAO | [09:19] Sofia; [09:20] Sofia |
 | ADR-005-CONS-02 | docs/adrs/ADR-005-hmac-sha256-com-secret-por-endpoint.md | Consequência positiva | Vazamento atinge um webhook, não a plataforma | TRANSCRICAO | [09:21] Sofia |
 | ADR-005-CONS-03 | docs/adrs/ADR-005-hmac-sha256-com-secret-por-endpoint.md | Consequência positiva | 24 horas para trocar a secret sem parar a integração (ver ADR-005-ABERTO-03) | TRANSCRICAO | [09:21] Sofia |
-| ADR-005-CONS-04 | docs/adrs/ADR-005-hmac-sha256-com-secret-por-endpoint.md | Consequência negativa | Plataforma guarda o valor original da secret, não um hash | TRANSCRICAO | [09:20] Sofia; [09:21] Bruno |
-| ADR-005-CONS-05 | docs/adrs/ADR-005-hmac-sha256-com-secret-por-endpoint.md | Consequência negativa | Secret vazada vale por até 24 horas depois da rotação | TRANSCRICAO | [09:21] Sofia; [09:22] Diego |
+| ADR-005-CONS-04 | docs/adrs/ADR-005-hmac-sha256-com-secret-por-endpoint.md | Consequência negativa | Plataforma guarda o valor original da secret, não um hash (inferido) | TRANSCRICAO | [09:20] Sofia; [09:21] Bruno |
+| ADR-005-CONS-05 | docs/adrs/ADR-005-hmac-sha256-com-secret-por-endpoint.md | Consequência negativa | Secret vazada vale por até 24 horas depois da rotação (inferido) | TRANSCRICAO | [09:21] Sofia; [09:22] Diego |
 | ADR-005-CONS-06 | docs/adrs/ADR-005-hmac-sha256-com-secret-por-endpoint.md | Consequência negativa | Duas secrets do mesmo webhook durante 24 horas | TRANSCRICAO | [09:21] Sofia |
 | ADR-005-TRADE-01 | docs/adrs/ADR-005-hmac-sha256-com-secret-por-endpoint.md | Trade-off | Uma secret por webhook para guardar e girar em troca de isolar vazamentos | TRANSCRICAO | [09:21] Sofia; [09:22] Diego |
 | ADR-005-ABERTO-01 | docs/adrs/ADR-005-hmac-sha256-com-secret-por-endpoint.md | Questão em aberto | `X-Timestamp` fora da assinatura (ver RFC-QA-02) | TRANSCRICAO | [09:44] Diego; [09:22] Sofia |
@@ -76,15 +78,15 @@ Liga cada item dos documentos à sua origem na transcrição ou no código.
 | ADR-005-ABERTO-03 | docs/adrs/ADR-005-hmac-sha256-com-secret-por-endpoint.md | Questão em aberto | Com qual secret assinar durante a rotação (ver FDD-PREM-14) | TRANSCRICAO | [09:21] Sofia |
 | ADR-005-ABERTO-04 | docs/adrs/ADR-005-hmac-sha256-com-secret-por-endpoint.md | Questão em aberto | Como guardar a secret (ver FDD-PREM-13) | TRANSCRICAO | [09:21] Bruno |
 | ADR-005-ABERTO-05 | docs/adrs/ADR-005-hmac-sha256-com-secret-por-endpoint.md | Questão em aberto | Log não esconde a secret (ver FDD-DEP-06) | CODIGO | src/shared/logger/index.ts |
-| ADR-006 | docs/adrs/ADR-006-reuso-dos-padroes-do-projeto.md | Decisão | Reuso dos padrões do projeto, com prefixo `WEBHOOK_` nos códigos de erro | TRANSCRICAO | [09:30] Larissa; [09:29] Larissa |
+| ADR-006 | docs/adrs/ADR-006-reuso-dos-padroes-do-projeto.md | Decisão | Reuso dos padrões do projeto, com prefixo `WEBHOOK_` nos códigos de erro | TRANSCRICAO | [09:30] Larissa; [09:29] Larissa; [09:41] Bruno; [09:41] Diego; [09:51] Larissa |
 | ADR-006-ALT-01 | docs/adrs/ADR-006-reuso-dos-padroes-do-projeto.md | Alternativa descartada | Estrutura e bibliotecas próprias para webhooks (inferido, não discutida) | CODIGO | src/modules/customers/customer.service.ts; src/shared/errors/app-error.ts |
 | ADR-006-ALT-02 | docs/adrs/ADR-006-reuso-dos-padroes-do-projeto.md | Alternativa descartada | Passar o repository de webhooks para o service de pedidos | TRANSCRICAO | [09:41] Bruno; [09:41] Diego |
 | ADR-006-CONS-01 | docs/adrs/ADR-006-reuso-dos-padroes-do-projeto.md | Consequência positiva | Quem conhece um módulo entende o de webhooks | TRANSCRICAO | [09:27] Bruno; [09:30] Larissa |
 | ADR-006-CONS-02 | docs/adrs/ADR-006-reuso-dos-padroes-do-projeto.md | Consequência positiva | Autenticação, validação e formato de erro iguais aos do resto da API | TRANSCRICAO | [09:30] Larissa; [09:32] Larissa |
 | ADR-006-CONS-03 | docs/adrs/ADR-006-reuso-dos-padroes-do-projeto.md | Consequência positiva | Nenhuma dependência nova para log, validação ou erro | TRANSCRICAO | [09:29] Bruno; [09:30] Larissa |
 | ADR-006-CONS-04 | docs/adrs/ADR-006-reuso-dos-padroes-do-projeto.md | Consequência negativa | Módulo herda os limites do que reaproveita | CODIGO | src/shared/logger/index.ts; src/modules/auth/auth.schemas.ts; src/middlewares/error.middleware.ts; src/shared/errors/http-errors.ts; src/middlewares/validate.middleware.ts |
-| ADR-006-CONS-05 | docs/adrs/ADR-006-reuso-dos-padroes-do-projeto.md | Consequência negativa | Corrigir o código compartilhado afeta os outros módulos | CODIGO | src/shared/logger/index.ts; src/modules/auth/auth.schemas.ts; src/middlewares/error.middleware.ts |
-| ADR-006-CONS-06 | docs/adrs/ADR-006-reuso-dos-padroes-do-projeto.md | Consequência negativa | Função de webhooks chamada sem passar pelo construtor | TRANSCRICAO | [09:41] Bruno; [09:41] Diego |
+| ADR-006-CONS-05 | docs/adrs/ADR-006-reuso-dos-padroes-do-projeto.md | Consequência negativa | Corrigir o código compartilhado afeta os outros módulos (inferido) | CODIGO | src/shared/logger/index.ts; src/modules/auth/auth.schemas.ts; src/middlewares/error.middleware.ts |
+| ADR-006-CONS-06 | docs/adrs/ADR-006-reuso-dos-padroes-do-projeto.md | Consequência negativa | Função de webhooks chamada sem passar pelo construtor (inferido) | TRANSCRICAO | [09:41] Bruno; [09:41] Diego |
 | ADR-006-TRADE-01 | docs/adrs/ADR-006-reuso-dos-padroes-do-projeto.md | Trade-off | Limites do código compartilhado em troca de consistência | CODIGO | src/shared/logger/index.ts; src/middlewares/error.middleware.ts; src/modules/auth/auth.schemas.ts |
 | ADR-006-ABERTO-01 | docs/adrs/ADR-006-reuso-dos-padroes-do-projeto.md | Questão em aberto | Correções no código compartilhado entram na feature ou antes dela (ver FDD-DEP-06, FDD-DEP-07 e FDD-RISCO-09) | CODIGO | src/middlewares/error.middleware.ts; src/shared/logger/index.ts; src/modules/auth/auth.schemas.ts |
 | ADR-006-ABERTO-02 | docs/adrs/ADR-006-reuso-dos-padroes-do-projeto.md | Questão em aberto | Código de erro para URL sem https (ver FDD-ERRO-02) | TRANSCRICAO | [09:23] Sofia; [09:28] Bruno |
@@ -93,10 +95,10 @@ Liga cada item dos documentos à sua origem na transcrição ou no código.
 | ADR-007 | docs/adrs/ADR-007-payload-gravado-pronto-na-outbox.md | Decisão | Payload montado e gravado na outbox no momento da mudança de status | TRANSCRICAO | [09:52] Larissa; [09:52] Bruno |
 | ADR-007-ALT-01 | docs/adrs/ADR-007-payload-gravado-pronto-na-outbox.md | Alternativa descartada | Guardar só o identificador e montar o payload na entrega | TRANSCRICAO | [09:51] Bruno; [09:52] Larissa |
 | ADR-007-CONS-01 | docs/adrs/ADR-007-payload-gravado-pronto-na-outbox.md | Consequência positiva | Todas as tentativas levam o mesmo conteúdo | TRANSCRICAO | [09:52] Larissa |
-| ADR-007-CONS-02 | docs/adrs/ADR-007-payload-gravado-pronto-na-outbox.md | Consequência positiva | Worker não consulta as tabelas de pedido | TRANSCRICAO | [09:52] Larissa |
-| ADR-007-CONS-03 | docs/adrs/ADR-007-payload-gravado-pronto-na-outbox.md | Consequência negativa | Outbox ocupa mais espaço, com cópia de dados do pedido | TRANSCRICAO | [09:51] Bruno; [09:52] Larissa |
-| ADR-007-CONS-04 | docs/adrs/ADR-007-payload-gravado-pronto-na-outbox.md | Consequência negativa | Eventos pendentes mantêm o formato antigo do payload | TRANSCRICAO | [09:52] Larissa |
-| ADR-007-CONS-05 | docs/adrs/ADR-007-payload-gravado-pronto-na-outbox.md | Consequência negativa | Cliente pode receber dados já superados | TRANSCRICAO | [09:52] Larissa |
+| ADR-007-CONS-02 | docs/adrs/ADR-007-payload-gravado-pronto-na-outbox.md | Consequência positiva | Worker não consulta as tabelas de pedido (inferido) | TRANSCRICAO | [09:52] Larissa |
+| ADR-007-CONS-03 | docs/adrs/ADR-007-payload-gravado-pronto-na-outbox.md | Consequência negativa | Outbox ocupa mais espaço, com cópia de dados do pedido (inferido) | TRANSCRICAO | [09:51] Bruno; [09:52] Larissa |
+| ADR-007-CONS-04 | docs/adrs/ADR-007-payload-gravado-pronto-na-outbox.md | Consequência negativa | Entregas pendentes mantêm o formato antigo do payload (inferido) | TRANSCRICAO | [09:52] Larissa |
+| ADR-007-CONS-05 | docs/adrs/ADR-007-payload-gravado-pronto-na-outbox.md | Consequência negativa | Cliente pode receber dados já superados (inferido) | TRANSCRICAO | [09:52] Larissa |
 | ADR-007-TRADE-01 | docs/adrs/ADR-007-payload-gravado-pronto-na-outbox.md | Trade-off | Dados do pedido duplicados em troca de um evento fiel ao momento | TRANSCRICAO | [09:52] Larissa; [09:52] Diego |
 | ADR-007-ABERTO-01 | docs/adrs/ADR-007-payload-gravado-pronto-na-outbox.md | Questão em aberto | Payload acima de 64 KB pode impedir a mudança de status (ver FDD-PREM-08) | TRANSCRICAO | [09:24] Larissa; [09:23] Sofia |
 | ADR-007-ABERTO-02 | docs/adrs/ADR-007-payload-gravado-pronto-na-outbox.md | Questão em aberto | Pedido apagado com entrega pendente (ver FDD-PREM-04) | CODIGO | prisma/schema.prisma; src/modules/orders/order.service.ts |
@@ -136,7 +138,7 @@ Liga cada item dos documentos à sua origem na transcrição ou no código.
 | FDD-EXC-06 | docs/FDD.md | Fora de escopo | Receber webhooks dos clientes | TRANSCRICAO | [09:02] Marcos |
 | FDD-FLUXO-01 | docs/FDD.md | Fluxo | Criação do evento na outbox, na transação do pedido | TRANSCRICAO | [09:06] Diego; [09:34] Bruno; [09:40] Bruno; [09:52] Larissa |
 | FDD-FLUXO-02 | docs/FDD.md | Fluxo | Busca, reserva e entrega pelo worker | TRANSCRICAO | [09:09] Diego; [09:08] Diego; [09:11] Diego |
-| FDD-FLUXO-03 | docs/FDD.md | Fluxo | Retentativas com backoff | TRANSCRICAO | [09:17] Diego; [09:17] Larissa; [09:42] Diego |
+| FDD-FLUXO-03 | docs/FDD.md | Fluxo | Retentativas com backoff | TRANSCRICAO | [09:17] Diego; [09:17] Larissa; [09:42] Diego; [09:48] Larissa |
 | FDD-FLUXO-04 | docs/FDD.md | Fluxo | DLQ e reprocessamento por `ADMIN` | TRANSCRICAO | [09:18] Diego; [09:35] Diego; [09:36] Sofia |
 | FDD-FLUXO-05 | docs/FDD.md | Fluxo | Ciclo de vida do webhook e rotação da secret | TRANSCRICAO | [09:21] Sofia; [09:31] Marcos; [09:33] Bruno |
 | FDD-DADO-01 | docs/FDD.md | Modelo de dados | Tabela `webhooks` | TRANSCRICAO | [09:21] Bruno; [09:21] Sofia |
@@ -150,7 +152,7 @@ Liga cada item dos documentos à sua origem na transcrição ou no código.
 | FDD-CONTRATO-05 | docs/FDD.md | Contrato | Rotacionar a secret | TRANSCRICAO | [09:21] Sofia |
 | FDD-CONTRATO-06 | docs/FDD.md | Contrato | Histórico das 100 entregas mais recentes | TRANSCRICAO | [09:34] Marcos |
 | FDD-CONTRATO-07 | docs/FDD.md | Proposta | Listar a DLQ | TRANSCRICAO | [09:18] Diego; [09:36] Sofia |
-| FDD-CONTRATO-08 | docs/FDD.md | Contrato | Reprocessar um item da DLQ | TRANSCRICAO | [09:35] Diego; [09:36] Larissa |
+| FDD-CONTRATO-08 | docs/FDD.md | Contrato | Reprocessar um item da DLQ | TRANSCRICAO | [09:35] Diego; [09:36] Larissa; [09:36] Sofia |
 | FDD-CONTRATO-09 | docs/FDD.md | Contrato | Entrega enviada ao cliente, com payload e headers | TRANSCRICAO | [09:43] Diego; [09:44] Diego; [09:44] Sofia; [09:22] Sofia; [09:26] Larissa |
 | FDD-CONTRATO-10 | docs/FDD.md | Contrato | Função que grava o evento recebendo a transação | TRANSCRICAO | [09:41] Bruno; [09:41] Diego |
 | FDD-ERRO-01 | docs/FDD.md | Erro | `WEBHOOK_NOT_FOUND` | TRANSCRICAO | [09:28] Bruno |
@@ -163,18 +165,19 @@ Liga cada item dos documentos à sua origem na transcrição ou no código.
 | FDD-ERRO-08 | docs/FDD.md | Proposta | `WEBHOOK_DELIVERY_TIMEOUT` | TRANSCRICAO | [09:42] Diego |
 | FDD-ERRO-09 | docs/FDD.md | Proposta | `WEBHOOK_DELIVERY_FAILED` | TRANSCRICAO | [09:15] Diego; [09:29] Larissa |
 | FDD-ERRO-10 | docs/FDD.md | Proposta | `WEBHOOK_URL_NOT_ALLOWED`, para endereço da rede interna | TRANSCRICAO | [09:23] Sofia |
-| FDD-ERRO-11 | docs/FDD.md | Erro | `VALIDATION_ERROR`, já existente | CODIGO | src/middlewares/validate.middleware.ts |
-| FDD-ERRO-12 | docs/FDD.md | Erro | `UNAUTHORIZED`, já existente | CODIGO | src/middlewares/auth.middleware.ts |
+| FDD-ERRO-11 | docs/FDD.md | Erro | `VALIDATION_ERROR`, já existente | CODIGO | src/middlewares/validate.middleware.ts; src/shared/errors/http-errors.ts |
+| FDD-ERRO-12 | docs/FDD.md | Erro | `UNAUTHORIZED`, já existente | CODIGO | src/middlewares/auth.middleware.ts; src/shared/errors/http-errors.ts |
 | FDD-ERRO-13 | docs/FDD.md | Erro | `FORBIDDEN` nas rotas de administração | TRANSCRICAO | [09:36] Larissa |
 | FDD-ERRO-14 | docs/FDD.md | Erro | `NOT_FOUND` para cliente inexistente | CODIGO | src/modules/orders/order.service.ts |
 | FDD-ERRO-15 | docs/FDD.md | Proposta | `INVALID_STATUS_TRANSITION` em mudanças simultâneas | CODIGO | src/modules/orders/order.service.ts |
 | FDD-ERRO-16 | docs/FDD.md | Erro | Mudança de status desfeita quando a outbox falha, com `INTERNAL_SERVER_ERROR` | TRANSCRICAO | [09:40] Bruno |
 | FDD-ERRO-17 | docs/FDD.md | Proposta | `WEBHOOK_ROTATION_IN_PROGRESS` | TRANSCRICAO | [09:21] Sofia; [09:29] Larissa |
+| FDD-ERRO-18 | docs/FDD.md | Proposta | `WEBHOOK_ATTEMPT_INTERRUPTED` | TRANSCRICAO | [09:08] Diego; [09:29] Larissa |
 | FDD-RES-01 | docs/FDD.md | Resiliência | Timeout de 10 segundos | TRANSCRICAO | [09:42] Diego |
 | FDD-RES-02 | docs/FDD.md | Resiliência | Até 5 retentativas, com 1m, 5m, 30m, 2h e 12h | TRANSCRICAO | [09:17] Diego; [09:17] Larissa; [09:48] Larissa |
 | FDD-RES-03 | docs/FDD.md | Resiliência | DLQ e reprocessamento manual | TRANSCRICAO | [09:18] Diego |
 | FDD-RES-04 | docs/FDD.md | Proposta | Entregas em paralelo, com limite por webhook | TRANSCRICAO | [09:12] Diego; [09:42] Diego; [09:02] Marcos |
-| FDD-RES-05 | docs/FDD.md | Proposta | Reserva com prazo de 30 segundos | TRANSCRICAO | [09:08] Diego; [09:42] Diego |
+| FDD-RES-05 | docs/FDD.md | Proposta | Reserva com prazo, e tentativa interrompida como falha | TRANSCRICAO | [09:08] Diego; [09:42] Diego |
 | FDD-RES-06 | docs/FDD.md | Invariante | Nenhum status muda sem o evento pedido | TRANSCRICAO | [09:40] Bruno; [09:06] Diego |
 | FDD-RES-07 | docs/FDD.md | Proposta | Nenhuma transação aberta durante a chamada ao cliente | TRANSCRICAO | [09:04] Bruno |
 | FDD-RES-08 | docs/FDD.md | Proposta | A secret nunca aparece em log, listagem ou erro | TRANSCRICAO | [09:21] Sofia; [09:22] Diego |
@@ -198,40 +201,40 @@ Liga cada item dos documentos à sua origem na transcrição ou no código.
 | FDD-DEP-04 | docs/FDD.md | Dependência | Express, Zod, jsonwebtoken e Pino, sem mudança de versão | CODIGO | package.json |
 | FDD-DEP-05 | docs/FDD.md | Dependência | Corrigir as mudanças simultâneas em `changeStatus` | CODIGO | src/modules/orders/order.service.ts |
 | FDD-DEP-06 | docs/FDD.md | Dependência | Esconder a secret e a assinatura no log | CODIGO | src/shared/logger/index.ts |
-| FDD-DEP-07 | docs/FDD.md | Dependência | Impedir o cadastro público de `ADMIN` | CODIGO | src/modules/auth/auth.schemas.ts; src/modules/auth/auth.routes.ts |
-| FDD-DEP-08 | docs/FDD.md | Compatibilidade | Respostas novas na mudança de status e no cadastro de usuário | CODIGO | src/modules/orders/order.service.ts; src/modules/orders/order.routes.ts; src/modules/auth/auth.schemas.ts |
+| FDD-DEP-07 | docs/FDD.md | Dependência | Impedir o cadastro público de `ADMIN` e revisar os que já existem | CODIGO | src/modules/auth/auth.schemas.ts; src/modules/auth/auth.routes.ts |
+| FDD-DEP-08 | docs/FDD.md | Compatibilidade | Respostas novas na mudança de status, no cadastro de usuário e na exclusão de cliente | CODIGO | src/modules/orders/order.service.ts; src/modules/orders/order.routes.ts; src/modules/auth/auth.schemas.ts; src/modules/customers/customer.service.ts |
 | FDD-DEP-09 | docs/FDD.md | Compatibilidade | Cliente com webhook não pode ser apagado | CODIGO | prisma/schema.prisma; src/modules/customers/customer.service.ts |
 | FDD-DEP-10 | docs/FDD.md | Proposta | Ordem de implantação | TRANSCRICAO | [09:11] Diego; [09:28] Bruno |
 | FDD-CFG-01 | docs/FDD.md | Configuração | Polling de 2 segundos | TRANSCRICAO | [09:10] Larissa |
 | FDD-CFG-02 | docs/FDD.md | Configuração | Timeout de 10 segundos | TRANSCRICAO | [09:42] Diego |
-| FDD-CFG-03 | docs/FDD.md | Proposta | Chave para cifrar as secrets | CODIGO | src/config/env.ts |
+| FDD-CFG-03 | docs/FDD.md | Proposta | Chave para cifrar as secrets | TRANSCRICAO | [09:21] Bruno |
 | FDD-CFG-04 | docs/FDD.md | Proposta | Tamanho do lote | TRANSCRICAO | [09:08] Diego |
 | FDD-CFG-05 | docs/FDD.md | Proposta | Entregas simultâneas no worker | TRANSCRICAO | [09:42] Diego; [09:02] Marcos |
 | FDD-CFG-06 | docs/FDD.md | Proposta | Entregas simultâneas por webhook | TRANSCRICAO | [09:42] Diego; [09:38] Diego |
 | FDD-ACEITE-01 | docs/FDD.md | Critério de aceite | Mudança de status grava a entrega | TRANSCRICAO | [09:06] Diego; [09:43] Diego |
 | FDD-ACEITE-02 | docs/FDD.md | Critério de aceite | Status não pedido não grava nada | TRANSCRICAO | [09:34] Bruno |
 | FDD-ACEITE-03 | docs/FDD.md | Critério de aceite | Falha na outbox desfaz a mudança | TRANSCRICAO | [09:40] Bruno |
-| FDD-ACEITE-04 | docs/FDD.md | Critério de aceite | Mudanças simultâneas geram um só evento | CODIGO | src/modules/orders/order.service.ts |
-| FDD-ACEITE-05 | docs/FDD.md | Critério de aceite | Primeira tentativa em menos de 10 segundos, mesmo com cliente parado | TRANSCRICAO | [09:02] Marcos; [09:42] Diego; [09:12] Diego |
+| FDD-ACEITE-04 | docs/FDD.md | Critério de aceite | Mudanças simultâneas geram um só evento (proposta) | CODIGO | src/modules/orders/order.service.ts |
+| FDD-ACEITE-05 | docs/FDD.md | Critério de aceite | Primeira tentativa em menos de 10 segundos, mesmo com cliente parado (proposta) | TRANSCRICAO | [09:02] Marcos; [09:42] Diego; [09:12] Diego |
 | FDD-ACEITE-06 | docs/FDD.md | Critério de aceite | Reiniciar a API não interrompe entregas | TRANSCRICAO | [09:11] Diego |
-| FDD-ACEITE-07 | docs/FDD.md | Critério de aceite | Tentativas, esperas e ida para a DLQ | TRANSCRICAO | [09:17] Larissa; [09:17] Diego; [09:18] Diego |
+| FDD-ACEITE-07 | docs/FDD.md | Critério de aceite | Tentativas, esperas e ida para a DLQ | TRANSCRICAO | [09:17] Larissa; [09:17] Diego; [09:18] Diego; [09:48] Larissa |
 | FDD-ACEITE-08 | docs/FDD.md | Critério de aceite | Timeout conta como falha | TRANSCRICAO | [09:42] Diego |
-| FDD-ACEITE-09 | docs/FDD.md | Critério de aceite | Queda do worker não perde a entrega | TRANSCRICAO | [09:24] Diego; [09:25] Diego |
+| FDD-ACEITE-09 | docs/FDD.md | Critério de aceite | Queda do worker conta como falha e não perde a entrega (proposta) | TRANSCRICAO | [09:24] Diego; [09:25] Diego |
 | FDD-ACEITE-10 | docs/FDD.md | Critério de aceite | Assinatura confere com o corpo | TRANSCRICAO | [09:22] Sofia |
 | FDD-ACEITE-11 | docs/FDD.md | Critério de aceite | Duas secrets válidas por 24 horas | TRANSCRICAO | [09:21] Sofia |
-| FDD-ACEITE-12 | docs/FDD.md | Critério de aceite | URL sem https é recusada | TRANSCRICAO | [09:23] Sofia |
-| FDD-ACEITE-13 | docs/FDD.md | Critério de aceite | Só `ADMIN` acessa a DLQ | TRANSCRICAO | [09:36] Sofia; [09:36] Larissa |
-| FDD-ACEITE-14 | docs/FDD.md | Critério de aceite | Reprocessamento registra quem pediu e só vale uma vez | TRANSCRICAO | [09:18] Diego; [09:36] Sofia |
-| FDD-ACEITE-15 | docs/FDD.md | Critério de aceite | A secret só aparece no cadastro e na rotação | TRANSCRICAO | [09:31] Marcos; [09:21] Sofia |
-| FDD-ACEITE-16 | docs/FDD.md | Critério de aceite | Dois webhooks recebem entregas independentes | TRANSCRICAO | [09:44] Sofia; [09:25] Diego |
-| FDD-ACEITE-17 | docs/FDD.md | Critério de aceite | Endereço da rede interna é recusado | TRANSCRICAO | [09:23] Sofia |
-| FDD-ACEITE-18 | docs/FDD.md | Critério de aceite | Histórico com no máximo 100 entregas | TRANSCRICAO | [09:34] Marcos |
-| FDD-ACEITE-19 | docs/FDD.md | Critério de aceite | Payload grande vai para a DLQ sem impedir o status | TRANSCRICAO | [09:24] Larissa; [09:23] Sofia |
-| FDD-ACEITE-20 | docs/FDD.md | Critério de aceite | Desativar ou remover cancela pendências e mantém o histórico | TRANSCRICAO | [09:21] Bruno; [09:33] Bruno |
+| FDD-ACEITE-12 | docs/FDD.md | Critério de aceite | URL sem https é recusada (proposta) | TRANSCRICAO | [09:23] Sofia |
+| FDD-ACEITE-13 | docs/FDD.md | Critério de aceite | Só `ADMIN` acessa a DLQ (proposta) | TRANSCRICAO | [09:36] Sofia; [09:36] Larissa |
+| FDD-ACEITE-14 | docs/FDD.md | Critério de aceite | Reprocessamento registra quem pediu e só vale uma vez (proposta) | TRANSCRICAO | [09:18] Diego; [09:36] Sofia |
+| FDD-ACEITE-15 | docs/FDD.md | Critério de aceite | A secret só aparece no cadastro e na rotação (proposta) | TRANSCRICAO | [09:31] Marcos; [09:21] Sofia |
+| FDD-ACEITE-16 | docs/FDD.md | Critério de aceite | Dois webhooks recebem entregas independentes (proposta) | TRANSCRICAO | [09:44] Sofia; [09:25] Diego |
+| FDD-ACEITE-17 | docs/FDD.md | Critério de aceite | Endereço da rede interna é recusado (proposta) | TRANSCRICAO | [09:23] Sofia |
+| FDD-ACEITE-18 | docs/FDD.md | Critério de aceite | Histórico com no máximo 100 entregas (proposta) | TRANSCRICAO | [09:34] Marcos |
+| FDD-ACEITE-19 | docs/FDD.md | Critério de aceite | Payload grande vai para a DLQ sem impedir o status (proposta) | TRANSCRICAO | [09:24] Larissa; [09:23] Sofia |
+| FDD-ACEITE-20 | docs/FDD.md | Critério de aceite | Desativar ou remover cancela pendências e mantém o histórico (proposta) | TRANSCRICAO | [09:21] Bruno; [09:33] Bruno |
 | FDD-ACEITE-21 | docs/FDD.md | Critério de aceite | Mudanças seguidas do mesmo pedido chegam na ordem | TRANSCRICAO | [09:12] Larissa; [09:12] Diego; [09:13] Larissa |
-| FDD-ACEITE-22 | docs/FDD.md | Critério de aceite | Cadastro público de usuário recusa `ADMIN` | CODIGO | src/modules/auth/auth.schemas.ts; src/modules/auth/auth.routes.ts |
-| FDD-ACEITE-23 | docs/FDD.md | Critério de aceite | Rotações simultâneas não encurtam as 24 horas | TRANSCRICAO | [09:21] Sofia |
-| FDD-RISCO-01 | docs/FDD.md | Risco | Webhook cadastrado para o cliente errado | TRANSCRICAO | [09:37] Sofia; [09:32] Marcos |
+| FDD-ACEITE-22 | docs/FDD.md | Critério de aceite | Cadastro público de usuário recusa `ADMIN` (proposta) | CODIGO | src/modules/auth/auth.schemas.ts; src/modules/auth/auth.routes.ts |
+| FDD-ACEITE-23 | docs/FDD.md | Critério de aceite | Rotações simultâneas não encurtam as 24 horas (proposta) | TRANSCRICAO | [09:21] Sofia |
+| FDD-RISCO-01 | docs/FDD.md | Risco | Alguém mexe no webhook de outra empresa | TRANSCRICAO | [09:37] Sofia; [09:32] Marcos |
 | FDD-RISCO-02 | docs/FDD.md | Risco | Eventos duplicados por mudanças simultâneas | CODIGO | src/modules/orders/order.service.ts |
 | FDD-RISCO-03 | docs/FDD.md | Risco | Secret no log | CODIGO | src/shared/logger/index.ts |
 | FDD-RISCO-04 | docs/FDD.md | Risco | Cadastro público de `ADMIN` | CODIGO | src/modules/auth/auth.schemas.ts; src/modules/auth/auth.routes.ts |
@@ -256,18 +259,20 @@ Liga cada item dos documentos à sua origem na transcrição ou no código.
 | FDD-INT-12 | docs/FDD.md | Integração | Montagem do módulo e registro das rotas | CODIGO | src/app.ts; src/routes/index.ts |
 | FDD-INT-13 | docs/FDD.md | Integração | Quatro tabelas novas e migração | CODIGO | prisma/schema.prisma |
 | FDD-INT-14 | docs/FDD.md | Integração | Limpeza das tabelas novas nos testes | CODIGO | tests/setup.ts; tests/helpers/factories.ts |
+| FDD-INT-15 | docs/FDD.md | Integração | Limpeza das tabelas novas no seed | CODIGO | prisma/seed.ts |
 | FDD-ABERTO-01 | docs/FDD.md | Questão em aberto | Quem cadastra webhook para qual cliente | TRANSCRICAO | [09:37] Sofia; [09:32] Marcos |
 | FDD-ABERTO-02 | docs/FDD.md | Questão em aberto | O que a assinatura cobre e secret vazada | TRANSCRICAO | [09:22] Sofia; [09:44] Diego; [09:21] Sofia |
-| FDD-ABERTO-03 | docs/FDD.md | Questão em aberto | Quem corrige as mudanças simultâneas | CODIGO | src/modules/orders/order.service.ts |
+| FDD-ABERTO-03 | docs/FDD.md | Questão em aberto | Como evitar eventos duplicados em mudanças simultâneas | CODIGO | src/modules/orders/order.service.ts |
 | FDD-ABERTO-04 | docs/FDD.md | Questão em aberto | Ordem durante as retentativas | TRANSCRICAO | [09:12] Diego; [09:13] Larissa |
 | FDD-ABERTO-05 | docs/FDD.md | Questão em aberto | Limite de chamadas por minuto | TRANSCRICAO | [09:38] Diego; [09:39] Larissa |
 | FDD-ABERTO-06 | docs/FDD.md | Questão em aberto | 5 ou 6 tentativas ao todo | TRANSCRICAO | [09:48] Larissa; [09:17] Diego |
+| FDD-ABERTO-07 | docs/FDD.md | Questão em aberto | O que fazer com um webhook que nunca responde | TRANSCRICAO | [09:42] Diego; [09:37] Marcos |
 | FDD-PREM-01 | docs/FDD.md | Proposta | Uma entrega por webhook, com o mesmo identificador | TRANSCRICAO | [09:44] Sofia; [09:34] Bruno; [09:25] Diego |
 | FDD-PREM-02 | docs/FDD.md | Proposta | Cadastro recusa `PENDING` | CODIGO | src/modules/orders/order.status.ts |
 | FDD-PREM-03 | docs/FDD.md | Proposta | Desativar cancela pendências e mantém o histórico | TRANSCRICAO | [09:21] Bruno; [09:33] Bruno |
 | FDD-PREM-04 | docs/FDD.md | Proposta | Entrega continua se o pedido for apagado | CODIGO | src/modules/orders/order.service.ts; prisma/schema.prisma |
 | FDD-PREM-05 | docs/FDD.md | Proposta | Só 2xx é sucesso | TRANSCRICAO | [09:42] Diego |
-| FDD-PREM-06 | docs/FDD.md | Proposta | Reserva de 30 segundos | TRANSCRICAO | [09:08] Diego; [09:42] Diego |
+| FDD-PREM-06 | docs/FDD.md | Proposta | Reserva de 30 segundos, e tentativa interrompida como falha | TRANSCRICAO | [09:08] Diego; [09:42] Diego |
 | FDD-PREM-07 | docs/FDD.md | Proposta | Paralelismo de 10 no total e 2 por webhook | TRANSCRICAO | [09:12] Diego; [09:42] Diego; [09:02] Marcos |
 | FDD-PREM-08 | docs/FDD.md | Proposta | Payload grande vai para a DLQ sem travar o status | TRANSCRICAO | [09:23] Sofia; [09:24] Larissa |
 | FDD-PREM-09 | docs/FDD.md | Proposta | Endpoint para listar a DLQ | TRANSCRICAO | [09:18] Diego; [09:36] Sofia |
@@ -282,6 +287,8 @@ Liga cada item dos documentos à sua origem na transcrição ou no código.
 | FDD-PREM-18 | docs/FDD.md | Proposta | Nova rotação recusada enquanto a secret anterior vale | TRANSCRICAO | [09:21] Sofia |
 | FDD-PREM-19 | docs/FDD.md | Proposta | Erros genéricos ficam sem o prefixo `WEBHOOK_` | TRANSCRICAO | [09:29] Larissa |
 | FDD-PREM-20 | docs/FDD.md | Proposta | Nome da rota de rotação | TRANSCRICAO | [09:21] Sofia |
+| FDD-PREM-21 | docs/FDD.md | Proposta | Entrega que falhou continua na outbox, com cópia na DLQ | TRANSCRICAO | [09:08] Diego; [09:18] Diego |
+| FDD-PREM-22 | docs/FDD.md | Proposta | URL sem https recusada pelo service | TRANSCRICAO | [09:23] Sofia; [09:28] Bruno |
 | PRD-PROB-01 | docs/PRD.md | Problema | Consultas repetidas deixam a integração lenta e cara | TRANSCRICAO | [09:00] Marcos |
 | PRD-PROB-02 | docs/PRD.md | Problema | Risco de perder a Atlas para um concorrente | TRANSCRICAO | [09:00] Marcos |
 | PRD-OBJ-01 | docs/PRD.md | Objetivo | Primeira tentativa em menos de 10 segundos | TRANSCRICAO | [09:02] Marcos |
@@ -289,7 +296,7 @@ Liga cada item dos documentos à sua origem na transcrição ou no código.
 | PRD-OBJ-03 | docs/PRD.md | Objetivo | Os 3 clientes que pediram com webhook ativo | TRANSCRICAO | [09:00] Marcos |
 | PRD-OUT-01 | docs/PRD.md | Fora de escopo | E-mail ao cliente quando o webhook falha | TRANSCRICAO | [09:37] Larissa; [09:37] Marcos |
 | PRD-OUT-02 | docs/PRD.md | Fora de escopo | Painel visual para o cliente | TRANSCRICAO | [09:40] Larissa |
-| PRD-OUT-03 | docs/PRD.md | Fora de escopo | Limite de avisos por minuto, a observar | TRANSCRICAO | [09:39] Diego; [09:39] Larissa |
+| PRD-OUT-03 | docs/PRD.md | Fora de escopo | Limite de chamadas por minuto, a observar | TRANSCRICAO | [09:39] Diego; [09:39] Larissa |
 | PRD-OUT-04 | docs/PRD.md | Fora de escopo | Receber webhooks dos clientes | TRANSCRICAO | [09:02] Marcos |
 | PRD-OUT-05 | docs/PRD.md | Fora de escopo | Arquivamento das entregas antigas | TRANSCRICAO | [09:08] Diego |
 | PRD-OUT-06 | docs/PRD.md | Fora de escopo | Ordem garantida entre pedidos diferentes | TRANSCRICAO | [09:13] Larissa; [09:14] Marcos |
@@ -302,7 +309,7 @@ Liga cada item dos documentos à sua origem na transcrição ou no código.
 | PRD-FR-07 | docs/PRD.md | Requisito Funcional | Confirmar a origem do aviso pela assinatura | TRANSCRICAO | [09:19] Sofia; [09:20] Sofia |
 | PRD-FR-08 | docs/PRD.md | Requisito Funcional | Trocar a secret com 24 horas de convivência | TRANSCRICAO | [09:21] Sofia |
 | PRD-FR-09 | docs/PRD.md | Requisito Funcional | Reconhecer avisos repetidos pelo identificador | TRANSCRICAO | [09:25] Diego; [09:26] Larissa |
-| PRD-FR-10 | docs/PRD.md | Requisito Funcional | Retentativas com intervalos crescentes | TRANSCRICAO | [09:17] Diego; [09:17] Larissa; [09:42] Diego |
+| PRD-FR-10 | docs/PRD.md | Requisito Funcional | Retentativas com intervalos crescentes | TRANSCRICAO | [09:17] Diego; [09:17] Larissa; [09:42] Diego; [09:48] Larissa |
 | PRD-FR-11 | docs/PRD.md | Requisito Funcional | Guardar as falhas definitivas na DLQ | TRANSCRICAO | [09:18] Diego |
 | PRD-FR-12 | docs/PRD.md | Requisito Funcional | Reprocessar uma falha, com registro de quem pediu | TRANSCRICAO | [09:18] Diego; [09:36] Sofia; [09:36] Larissa |
 | PRD-FR-13 | docs/PRD.md | Requisito Funcional | Consultar as últimas 100 entregas | TRANSCRICAO | [09:34] Marcos |
@@ -320,7 +327,7 @@ Liga cada item dos documentos à sua origem na transcrição ou no código.
 | PRD-NFR-12 | docs/PRD.md | Requisito Não Funcional | Banco e padrões existentes, sem infraestrutura nova | TRANSCRICAO | [09:07] Diego; [09:30] Larissa |
 | PRD-DEC-01 | docs/PRD.md | Decisão | Registrar o evento no banco atual, junto com a mudança | TRANSCRICAO | [09:08] Larissa; [09:06] Diego; [09:07] Diego |
 | PRD-DEC-02 | docs/PRD.md | Decisão | Processo separado que verifica a cada 2 segundos | TRANSCRICAO | [09:10] Larissa; [09:11] Diego; [09:13] Larissa |
-| PRD-DEC-03 | docs/PRD.md | Decisão | Desistir depois de quase 15 horas e guardar a falha | TRANSCRICAO | [09:17] Larissa; [09:17] Diego; [09:15] Diego |
+| PRD-DEC-03 | docs/PRD.md | Decisão | Desistir depois de quase 15 horas e guardar a falha | TRANSCRICAO | [09:17] Larissa; [09:17] Diego; [09:15] Diego; [09:48] Larissa |
 | PRD-DEC-04 | docs/PRD.md | Decisão | Aceitar repetição em vez de arriscar perder | TRANSCRICAO | [09:26] Larissa; [09:25] Diego |
 | PRD-DEC-05 | docs/PRD.md | Decisão | Assinatura com uma secret por webhook | TRANSCRICAO | [09:22] Sofia; [09:21] Sofia |
 | PRD-DEC-06 | docs/PRD.md | Decisão | Seguir os padrões do projeto | TRANSCRICAO | [09:30] Larissa |
@@ -333,7 +340,7 @@ Liga cada item dos documentos à sua origem na transcrição ou no código.
 | PRD-DEP-06 | docs/PRD.md | Dependência | Corrigir três defeitos do código atual | CODIGO | src/modules/orders/order.service.ts; src/shared/logger/index.ts; src/modules/auth/auth.schemas.ts; src/modules/auth/auth.routes.ts |
 | PRD-RISK-01 | docs/PRD.md | Risco | Avisos de pedidos de outra empresa | TRANSCRICAO | [09:37] Sofia; [09:32] Marcos |
 | PRD-RISK-02 | docs/PRD.md | Risco | Clientes que não respondem atrasam os outros | TRANSCRICAO | [09:42] Diego; [09:12] Diego |
-| PRD-RISK-03 | docs/PRD.md | Risco | Prazo da Atlas | TRANSCRICAO | [09:45] Marcos; [09:46] Larissa; [09:46] Sofia; [09:00] Marcos |
+| PRD-RISK-03 | docs/PRD.md | Risco | Prazo da Atlas | TRANSCRICAO | [09:45] Marcos; [09:46] Larissa; [09:46] Sofia; [09:00] Marcos; [09:47] Marcos |
 | PRD-RISK-04 | docs/PRD.md | Risco | Log e cadastro de usuário não protegem como se espera | CODIGO | src/shared/logger/index.ts; src/modules/auth/auth.schemas.ts; src/modules/auth/auth.routes.ts |
 | PRD-RISK-05 | docs/PRD.md | Risco | Mudanças simultâneas geram avisos duplicados | CODIGO | src/modules/orders/order.service.ts |
 | PRD-RISK-06 | docs/PRD.md | Risco | Cliente não descarta repetições | TRANSCRICAO | [09:25] Sofia; [09:26] Marcos |
