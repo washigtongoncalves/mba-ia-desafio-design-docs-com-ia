@@ -6,7 +6,7 @@ Status: Em revisão
 Responsável: Washigton Gonçalves
 Revisores: Larissa (Tech Lead), Marcos (Product Manager), Bruno (Engenheiro Pleno, Pedidos), Diego (Engenheiro Sênior, Plataforma), Sofia (Engenheira de Segurança)
 
-Itens marcados com "(proposta)" são escolhas deste documento, ainda não confirmadas pelo time. "(inferido)" indica dedução a partir das fontes. Os termos seguem o [glossário](../GLOSSARY.md): um **webhook** é o cadastro do cliente, uma **entrega** é o envio de um evento a um webhook, e uma **tentativa** é cada chamada dentro da entrega.
+Itens marcados com "(proposta)" são escolhas deste documento, ainda não confirmadas pelo time. "(inferido)" indica dedução a partir das fontes. Os termos seguem o [glossário](../GLOSSARY.md): um **webhook** é o cadastro do cliente, uma **entrega** é o envio de um evento a um webhook, e uma **tentativa** é cada chamada dentro da entrega. A **outbox** é a tabela com as entregas a fazer, e o **worker**, o processo que a consulta de tempos em tempos (polling) e chama os clientes.
 
 ---
 
@@ -20,7 +20,7 @@ A feature acrescenta três partes:
 
 - um módulo `webhooks`, com a mesma divisão de `src/modules/customers`, para o cadastro, a consulta e a lógica das entregas;
 - uma função que grava o evento na outbox, chamada por `changeStatus` na mesma transação;
-- um processo worker, com ponto de entrada próprio ao lado de `src/server.ts`. Ele só inicia e encerra o processo: a lógica fica no módulo.
+- um processo worker, com ponto de entrada próprio ao lado de `src/server.ts`. Ele só inicia e encerra o processo: a lógica fica no módulo. Os nomes que a equipe sugeriu para os arquivos novos estão na transcrição ([09:11] Larissa, [09:28] Bruno). Este documento só cita caminhos que já existem.
 
 A proposta geral está no [RFC](./RFC.md), e o motivo de cada decisão, nos ADRs: [001](./adrs/ADR-001-outbox-no-mysql.md), [002](./adrs/ADR-002-worker-separado-com-polling.md), [003](./adrs/ADR-003-retry-com-backoff-e-dlq.md), [004](./adrs/ADR-004-entrega-at-least-once-com-x-event-id.md), [005](./adrs/ADR-005-hmac-sha256-com-secret-por-endpoint.md), [006](./adrs/ADR-006-reuso-dos-padroes-do-projeto.md) e [007](./adrs/ADR-007-payload-gravado-pronto-na-outbox.md).
 
@@ -107,28 +107,35 @@ Estados de uma entrega na outbox:
 
 ### FDD-FLUXO-02: Processamento pelo worker
 
-1. A cada 2 segundos, o worker busca as entregas que já podem sair, das mais antigas para as mais novas, em lote pequeno: as `PENDING` com horário vencido e as `PROCESSING` com reserva vencida. Também busca quando uma entrega termina e libera uma vaga, e logo depois de um lote que fez ao menos uma reserva, descartou alguma entrega pelo limite do webhook e ainda deixou vaga no total. Sem essa última regra, cada webhook parado somaria 2 segundos de atraso aos demais. Nunca há duas buscas ao mesmo tempo (proposta, exceto o intervalo, a ordem e o lote pequeno).
-2. A consulta já deixa de fora os webhooks no limite de entregas simultâneas e os pares de pedido e webhook com entrega em andamento, ou seja, `PROCESSING` com reserva ainda válida. Se o filtro viesse depois, um webhook parado com muitas pendências ocuparia o lote inteiro. Do resultado, fica só a entrega mais antiga de cada par. As outras esperam uma próxima busca, o que evita que duas mudanças do mesmo pedido saiam juntas ou trocadas (proposta).
-3. Percorre o lote na ordem. Para cada entrega, se há vaga no total e no webhook, faz a reserva com uma atualização condicional: ela só passa a `PROCESSING` se ainda estiver como foi lida. A reserva grava um código, o prazo e soma 1 ao contador de tentativas. O total conta só as chamadas do processo atual, para que as reservas de um worker que caiu não parem as entregas. Quem não consegue vaga é descartado do lote e volta na próxima busca (proposta).
-4. Lê o webhook. Se foi desativado ou removido, a entrega vira `CANCELLED`.
-5. Assina o corpo com a secret do webhook, confere se o endereço é público e envia o POST do FDD-CONTRATO-09, sem seguir redirecionamentos (proposta). Nenhuma transação de banco fica aberta durante a chamada.
-6. Grava a tentativa e o novo estado em uma transação curta, só se o código de reserva ainda for o seu. Depois segue o FDD-FLUXO-03.
-7. As chamadas correm em paralelo. A busca seguinte não espera por elas (proposta).
+1. **Quando buscar.** A cada 2 segundos. Também quando uma entrega termina e libera uma vaga, e logo depois de um lote que fez ao menos uma reserva, descartou alguma entrega pelo limite do webhook e ainda deixou vaga no total. Sem essa última regra, cada webhook parado somaria 2 segundos de atraso aos demais. Nunca há duas buscas ao mesmo tempo (proposta, exceto o intervalo).
+2. **Recuperar.** Antes de buscar, o worker trata as `PROCESSING` com reserva vencida, deixadas por um processo que caiu. A tentativa interrompida é gravada com o código `WEBHOOK_ATTEMPT_INTERRUPTED`, conta como falha e segue o FDD-FLUXO-03. A recuperação apaga a reserva da linha (código, início e prazo). A gravação só vale se o código de reserva ainda for o que foi lido (proposta).
+3. **O que buscar.** As `PENDING` com horário vencido, da criação mais antiga para a mais nova, em lote pequeno. A consulta já deixa de fora (proposta):
+   - os webhooks no limite de entregas simultâneas, contadas no banco pelas reservas válidas;
+   - os pares de pedido e webhook com entrega em andamento, ou seja, `PROCESSING` com reserva válida.
+
+   Se o filtro viesse depois, um webhook parado com muitas pendências ocuparia o lote inteiro. Do resultado, fica só a entrega mais antiga de cada par, e as outras esperam uma próxima busca. Assim, duas mudanças do mesmo pedido não saem juntas nem trocadas.
+4. **Reservar.** Percorre o lote na ordem. Se há vaga no total e no webhook, faz uma atualização condicional: a entrega só passa a `PROCESSING` se ainda estiver como foi lida. A reserva grava um código, o início, o prazo e soma 1 ao contador de tentativas. Quem não consegue vaga volta na próxima busca. O total conta só as chamadas do processo atual, para que as reservas de um worker que caiu não parem as entregas (proposta).
+5. Lê o webhook. Se foi desativado ou removido, a entrega vira `CANCELLED`.
+6. Assina o corpo com a secret do webhook, confere se o endereço é público e envia o POST do FDD-CONTRATO-09, sem seguir redirecionamentos (proposta). Nenhuma transação de banco fica aberta durante a chamada.
+7. Grava a tentativa e o novo estado e apaga a reserva, em uma transação curta, só se o código de reserva ainda for o seu. Depois segue o FDD-FLUXO-03.
+8. As chamadas correm em paralelo. A busca seguinte não espera por elas (proposta).
 
 A chamada usa `https.request`, que não segue redirecionamento, com `AbortSignal.timeout` e uma função `lookup` própria, que recusa IP não público antes de conectar. O Node chama essa função com `all: true`, então ela recebe e devolve uma lista, e basta um IP não público para recusar. Não público quer dizer loopback, rede privada, link-local, multicast ou faixa reservada, em IPv4 e em IPv6. Se a URL traz o IP escrito direto, o Node não chama `lookup`, então esse caso precisa de uma conferência à parte (proposta).
 
+A função resolve o nome com `dns.promises.Resolver`, com tempo limite, e não com `dns.lookup`. Consulta IPv4 e IPv6, que são chamadas separadas, e só falha se nenhuma trouxer endereço. O `Resolver` não lê o `/etc/hosts`, então os testes locais usam a função própria da seção 9. O `dns.lookup` ocupa uma das quatro threads padrão do Node até terminar, mesmo depois do timeout da chamada. Quatro nomes cujo DNS não responde poderiam parar todas as entregas (proposta).
+
 **Variações e falhas**
 - Endereço que não é público: não conecta, e a tentativa falha com `WEBHOOK_URL_NOT_ALLOWED`.
-- Worker cai durante a chamada: a reserva vence, e a entrega volta a ser buscada. O cliente pode receber de novo o mesmo evento.
-- Reserva vencida já na sexta tentativa: a entrega vai direto para a DLQ, sem nova chamada, com o motivo `WEBHOOK_DELIVERY_FAILED` (proposta).
-- Resposta chega depois de a reserva vencer: o resultado não é gravado, porque o código mudou.
-- Encerramento (`SIGTERM`): o worker para de buscar, espera as chamadas em andamento por até 15 segundos, que é o timeout mais uma folga para gravar o resultado, e só então desconecta do banco (proposta).
+- Worker cai durante a chamada: a reserva vence, e a tentativa conta como falha (passo 2). O cliente pode receber de novo o mesmo evento. Sem a espera entre as retentativas, um worker que cai em ciclo gastaria as 6 tentativas em cerca de 3 minutos.
+- Reserva vencida já na sexta tentativa: a entrega vai para a DLQ, sem nova chamada, com o motivo `WEBHOOK_ATTEMPT_INTERRUPTED` (proposta).
+- Resposta chega depois de a entrega ser recuperada: o resultado não é gravado, porque o código de reserva foi apagado ou mudou.
+- Encerramento (`SIGTERM`): o worker para de buscar, espera as chamadas em andamento pelo timeout mais 5 segundos de folga para gravar o resultado (15 no valor padrão), e só então desconecta do banco (proposta).
 - Banco fora do ar: registra o erro e tenta no próximo ciclo, sem encerrar o processo (proposta).
 
 ### FDD-FLUXO-03: Retentativas
 
 1. Resposta 2xx encerra a entrega como `DELIVERED`. Qualquer outro resultado é falha: outro status, redirecionamento, erro de rede ou de TLS, ou nenhuma resposta em 10 segundos (proposta, exceto o tempo).
-2. Com menos de 6 tentativas, a entrega volta para `PENDING`, com o próximo horário contado a partir do fim da tentativa que falhou:
+2. Com menos de 6 tentativas, a entrega volta para `PENDING`, com o próximo horário contado a partir do fim da tentativa que falhou, ou da recuperação, se ela foi interrompida:
 
 | Falhou a tentativa | Espera | Tempo desde a primeira falha |
 | --- | --- | --- |
@@ -148,7 +155,7 @@ A equipe fechou "5 tentativas". Este documento lê isso como 1 tentativa e até 
 
 ### FDD-FLUXO-04: DLQ e reprocessamento
 
-1. Na falha definitiva, a mesma transação marca a entrega como `FAILED` e cria um item na DLQ com o payload, o motivo e o horário.
+1. Na falha definitiva, a mesma transação marca a entrega como `FAILED` e cria um item na DLQ com o payload, o motivo e o horário. A linha continua na outbox para alimentar o histórico, mas o worker não a busca mais (proposta, FDD-PREM-21).
 2. Um `ADMIN` lista os itens (FDD-CONTRATO-07) e pede o reprocessamento de um deles (FDD-CONTRATO-08).
 3. Em uma transação, a API marca o item como reprocessado, com quem pediu e quando, e devolve a entrega para `PENDING`. O contador de tentativas volta a zero, começa um ciclo novo, e o `event_id` é o mesmo (proposta).
 4. O worker trata a entrega como qualquer outra.
@@ -160,14 +167,15 @@ A equipe fechou "5 tentativas". Este documento lê isso como 1 tentativa e até 
 
 ### FDD-FLUXO-05: Ciclo de vida do webhook e da secret
 
-1. No cadastro, a API confere o cliente, a URL e a lista de status, gera a secret com 32 bytes aleatórios e a grava cifrada. O valor aparece só nesta resposta (proposta).
+1. No cadastro, a API confere o cliente, a URL e a lista de status, gera a secret com 32 bytes aleatórios, em texto base64url, e a grava cifrada. O valor aparece só nesta resposta (proposta).
 2. Na rotação, a secret atual passa a ser a anterior, válida por mais 24 horas, e uma nova é gerada e devolvida. Vale também para webhook desativado (proposta). A gravação é uma atualização condicional: só acontece se não houver secret anterior ainda válida.
 3. Enquanto as duas valem, cada entrega leva as duas assinaturas (proposta, FDD-PREM-14). Vencidas as 24 horas, o worker ignora a anterior.
-4. Ao desativar ou remover, as entregas `PENDING` do webhook viram `CANCELLED` na mesma transação. A remoção marca a linha e mantém o histórico (proposta).
+4. Ao desativar ou remover, a API primeiro marca o webhook, em uma transação curta. Depois passa as entregas `PENDING` dele para `CANCELLED` em lotes, cada um em sua transação, e só então responde. Os lotes só alcançam entregas criadas até a desativação. Sem isso, um webhook reativado logo em seguida perderia eventos novos. Em uma transação só, um webhook com 100 mil pendências passou do limite de 5 segundos do Prisma em um teste isolado. O que sobrar, o worker cancela no passo 5 do FDD-FLUXO-02. A remoção mantém o histórico (proposta).
 
 **Variações e falhas**
 - Nova rotação antes de as 24 horas acabarem, ou duas ao mesmo tempo: só a primeira vale, e a outra recebe 409. Aceitar a segunda encerraria antes da hora a secret que o cliente ainda usa (proposta, FDD-PREM-18).
 - Reativar um webhook não recupera entregas canceladas (proposta).
+- A chave de cifra mudou ou se perdeu: as entregas falham com `WEBHOOK_SECRET_REQUIRED` até o webhook passar por uma rotação, que nesse caso é aceita mesmo dentro das 24 horas. Se só a secret anterior estiver ilegível, o worker assina com a atual e registra o erro (proposta).
 
 ### Modelo de dados
 
@@ -190,9 +198,9 @@ Tipos, os outros nomes e o que não está nessa lista são (proposta).
 | `url` | `VarChar(2048)` | Só https |
 | `statuses` | `Json` | Lista de valores de `OrderStatus`, sem `PENDING` |
 | `active` | `Boolean` | Padrão `true` |
-| `secretEncrypted` | `VarChar(255)` | Secret atual, cifrada |
+| `secretEncrypted` | `VarChar(255)` | Secret atual, cifrada: IV, tag e texto cifrado, nessa ordem, em base64 |
 | `previousSecretEncrypted` | `VarChar(255)`, opcional | Secret anterior, cifrada |
-| `previousSecretExpiresAt` | `DateTime`, opcional | Fim das 24 horas |
+| `previousSecretExpiresAt` | `DateTime`, opcional | Fim das 24 horas. Depois delas, a API responde `null` |
 | `deletedAt` | `DateTime`, opcional | Remoção sem apagar a linha |
 | `createdAt`, `updatedAt` | `DateTime` | Como nas outras tabelas |
 
@@ -211,19 +219,19 @@ Uma linha por entrega.
 | `attempts` | `Int` | Tentativas do ciclo atual |
 | `cycle` | `Int` | 1 na criação, soma 1 a cada reprocessamento |
 | `nextAttemptAt` | `DateTime` | Índice com `status` e `createdAt`, para a busca do worker |
-| `reservationId`, `reservedUntil` | `Char(36)`, `DateTime`, opcionais | Reserva do worker |
+| `reservationId`, `reservedAt`, `reservedUntil` | `Char(36)`, `DateTime`, `DateTime`, opcionais | Reserva do worker: código, início e prazo |
 | `createdAt`, `deliveredAt` | `DateTime` | `deliveredAt` é opcional |
 
 #### FDD-DADO-03: `webhook_delivery_attempts`
 
-Uma linha por tentativa concluída, para o histórico.
+Uma linha por tentativa concluída ou interrompida, para o histórico.
 
 | Campo | Tipo | Observação |
 | --- | --- | --- |
 | `id` | `Char(36)` | Chave, UUID |
 | `outboxId` | `Char(36)` | Chave estrangeira para a entrega, com índice |
 | `cycle`, `number` | `Int` | Ciclo e número da tentativa, a partir de 1 |
-| `startedAt`, `durationMs` | `DateTime`, `Int` | Início e tempo de resposta |
+| `startedAt`, `durationMs` | `DateTime`, `Int` opcional | Início e tempo de resposta. Na interrompida, o início é o `reservedAt`, e a duração fica vazia |
 | `responseStatus` | `Int`, opcional | Vazio quando não houve resposta |
 | `responseBody` | `Text`, opcional | Cortado em 1 KB |
 | `errorCode` | `VarChar(64)`, opcional | Código da matriz de erros |
@@ -237,7 +245,7 @@ Uma linha por tentativa concluída, para o histórico.
 | `payload` | `MediumText` | Cópia do que seria enviado |
 | `reason` | `VarChar(64)` | Código da matriz de erros |
 | `failedAt` | `DateTime` | Com índice, para a listagem |
-| `replayedAt`, `replayedById` | `DateTime`, `Char(36)`, opcionais | Quem reprocessou e quando |
+| `replayedAt`, `replayedById` | `DateTime`, `Char(36)`, opcionais | Quem reprocessou, como chave estrangeira para `users`, e quando |
 
 ---
 
@@ -246,6 +254,17 @@ Uma linha por tentativa concluída, para o histórico.
 A API fica sob `/api/v1`, como em `src/app.ts`, com campos em `camelCase` e autenticação por JWT. A reunião citou as rotas sem esse prefixo. O payload enviado ao cliente usa `snake_case`, como Diego definiu.
 
 Todos os endpoints podem responder 401 (FDD-ERRO-12) e, com dados em formato errado, 400 `VALIDATION_ERROR` (FDD-ERRO-11). Um corpo que nem é JSON válido responde 500, como no resto da API hoje. As tabelas abaixo listam só o que é próprio de cada um. Nomes de campos, status HTTP, paginação e respostas de exemplo que a reunião não citou são (proposta).
+
+Toda requisição leva o header `Authorization: Bearer <token>`, e as que têm corpo, `Content-Type: application/json`. Os erros seguem o formato de `src/middlewares/error.middleware.ts`. Exemplo de um cadastro com endereço `http`, que responde 400:
+
+```json
+{
+  "error": {
+    "code": "WEBHOOK_INVALID_URL",
+    "message": "Webhook URL must use https"
+  }
+}
+```
 
 ### FDD-CONTRATO-01: Cadastrar webhook
 
@@ -297,6 +316,11 @@ Todos os endpoints podem responder 401 (FDD-ERRO-12) e, com dados em formato err
 
 **Requisição**
 
+```http
+GET /api/v1/webhooks?customerId=7f0c2a51-3b7e-4c55-9d1f-2f4c7d3a9b10&page=1&pageSize=20 HTTP/1.1
+Authorization: Bearer <token>
+```
+
 Sem corpo.
 
 **Resposta**
@@ -330,7 +354,7 @@ Sem corpo.
 - **Tipo:** endpoint
 - **Rota ou assinatura:** `PATCH /api/v1/webhooks/{id}`
 - **Autorização:** qualquer usuário autenticado (FDD-ABERTO-01)
-- **Semântica:** altera `url`, `statuses` e `active`, todos opcionais. Trocar `statuses` só vale para eventos novos. `active: false` cancela as entregas pendentes (FDD-FLUXO-05). Repetir a chamada dá o mesmo resultado
+- **Semântica:** altera `url`, `statuses` e `active`, todos opcionais (proposta: a reunião não listou os campos). Um corpo vazio não muda nada, como na edição de clientes. Trocar `statuses` só vale para eventos novos. `active: false` cancela as entregas pendentes (FDD-FLUXO-05). Repetir a chamada dá o mesmo resultado
 
 **Requisição**
 
@@ -373,11 +397,18 @@ Sem corpo.
 
 **Requisição**
 
+```http
+DELETE /api/v1/webhooks/b4a1f1de-6d5a-4f0e-8a43-0f3c5e0c7a21 HTTP/1.1
+Authorization: Bearer <token>
+```
+
 Sem corpo.
 
 **Resposta**
 
-Sem corpo.
+```http
+HTTP/1.1 204 No Content
+```
 
 **Status**
 
@@ -391,9 +422,14 @@ Sem corpo.
 - **Tipo:** endpoint
 - **Rota ou assinatura:** `POST /api/v1/webhooks/{id}/rotate-secret` (nome: proposta)
 - **Autorização:** qualquer usuário autenticado (FDD-ABERTO-01)
-- **Semântica:** gera uma secret nova e a devolve só nesta resposta. A anterior vale por mais 24 horas, e uma nova rotação só é aceita depois disso (proposta, FDD-PREM-18)
+- **Semântica:** gera uma secret nova e a devolve só nesta resposta. A anterior vale por mais 24 horas, e uma nova rotação só é aceita depois disso, salvo se a secret atual estiver ilegível (proposta, FDD-PREM-18)
 
 **Requisição**
+
+```http
+POST /api/v1/webhooks/b4a1f1de-6d5a-4f0e-8a43-0f3c5e0c7a21/rotate-secret HTTP/1.1
+Authorization: Bearer <token>
+```
 
 Sem corpo.
 
@@ -423,6 +459,11 @@ Sem corpo.
 - **Semântica:** devolve as 100 entregas mais recentes, da mais nova para a mais antiga, cada uma com suas tentativas (proposta, FDD-PREM-11). Não tem paginação. Continua respondendo depois que o webhook é removido (proposta)
 
 **Requisição**
+
+```http
+GET /api/v1/webhooks/b4a1f1de-6d5a-4f0e-8a43-0f3c5e0c7a21/deliveries HTTP/1.1
+Authorization: Bearer <token>
+```
 
 Sem corpo.
 
@@ -489,6 +530,11 @@ Sem corpo.
 
 **Requisição**
 
+```http
+GET /api/v1/admin/webhooks/dead-letter?page=1&pageSize=20 HTTP/1.1
+Authorization: Bearer <token>
+```
+
 Sem corpo.
 
 **Resposta**
@@ -501,6 +547,8 @@ Sem corpo.
       "deliveryId": "5b7e9d20-4f3a-4b18-8c60-2ad1e4c7f905",
       "webhookId": "b4a1f1de-6d5a-4f0e-8a43-0f3c5e0c7a21",
       "eventId": "9c4d1b7a-2e5f-4a80-b3c6-d8f7e0a1524b",
+      "orderId": "a4f02c6e-8b13-4d57-9e2a-60c1d7b5f318",
+      "customerId": "7f0c2a51-3b7e-4c55-9d1f-2f4c7d3a9b10",
       "reason": "WEBHOOK_DELIVERY_FAILED",
       "failedAt": "2026-01-17T00:36:40.000Z",
       "replayedAt": null,
@@ -526,6 +574,11 @@ Sem corpo.
 - **Semântica:** devolve a entrega à outbox como pendente e registra quem pediu. A entrega acontece depois, pelo worker. Cada item só pode ser reprocessado uma vez (proposta, FDD-PREM-10)
 
 **Requisição**
+
+```http
+POST /api/v1/admin/webhooks/dead-letter/c8e2f7a4-0b1d-4e39-a6c2-71d5b3f09e66/replay HTTP/1.1
+Authorization: Bearer <token>
+```
 
 Sem corpo.
 
@@ -558,7 +611,7 @@ Sem corpo.
 - **Tipo:** webhook
 - **Rota ou assinatura:** `POST {url do webhook}`
 - **Autorização:** assinatura HMAC-SHA256 no header `X-Signature`
-- **Semântica:** at-least-once. O cliente responde 2xx em até 10 segundos e descarta repetições pelo `X-Event-Id`. A ordem por pedido só vale enquanto nenhuma tentativa falha
+- **Semântica:** at-least-once. O cliente responde 2xx em até 10 segundos e descarta as repetições de um mesmo evento no mesmo webhook. A ordem por pedido só vale enquanto nenhuma tentativa falha
 
 **Requisição**
 
@@ -589,11 +642,20 @@ Regras para quem envia e para quem confere:
 - a assinatura cobre os bytes exatos do corpo, sem reformatar o JSON;
 - a chave do HMAC é o texto da secret, em UTF-8, como foi devolvido no cadastro ou na rotação (proposta);
 - o cliente aceita se qualquer assinatura do header bater com a secret dele;
-- quem recebe dois webhooks no mesmo sistema descarta repetições pelo par `X-Event-Id` e `X-Webhook-Id`. Só pelo primeiro, perderia a segunda entrega (proposta, FDD-PREM-01);
+- quem recebe dois webhooks no mesmo sistema descarta repetições pelo par `X-Event-Id` e `X-Webhook-Id`. Só pelo primeiro, perderia a segunda entrega (proposta, FDD-PREM-01). O `X-Webhook-Id` não é assinado, então o cliente escolhe a secret por ele e confere a assinatura só com ela;
+- o `event_id` do corpo é igual ao `X-Event-Id`, mas só o corpo está coberto pela assinatura. O cliente compara os dois e recusa a entrega se forem diferentes (proposta);
 - `timestamp` é o horário da mudança de status, igual em todas as tentativas;
-- os itens do pedido não vão. O cliente busca detalhes em `GET /api/v1/orders/{id}`.
+- dos dados básicos do pedido, a reunião só citou `total_cents` como exemplo, e só ele vai (proposta). Os itens não vão. O cliente busca detalhes em `GET /api/v1/orders/{id}`.
+
+Para conferir uma implementação: com a secret `exemplo-de-secret` e o JSON acima em uma linha só, sem espaços (326 bytes), a assinatura é `sha256=0627e70cecd334959ec4b944bca0282673fe4ebec60097160e9a95d24eae557c`. O JSON com quebras de linha, como está neste documento, dá outro valor.
 
 **Resposta**
+
+```http
+HTTP/1.1 200 OK
+
+ok
+```
 
 O corpo é ignorado, mas o primeiro 1 KB fica no histórico (proposta).
 
@@ -618,7 +680,7 @@ O corpo é ignorado, mas o primeiro 1 KB fica no histórico (proposta).
 
 ### Matriz de erros previstos
 
-Os códigos `WEBHOOK_NOT_FOUND`, `WEBHOOK_INVALID_URL` e `WEBHOOK_SECRET_REQUIRED` foram citados na reunião. Os demais com o prefixo são (proposta).
+Os códigos `WEBHOOK_NOT_FOUND`, `WEBHOOK_INVALID_URL` e `WEBHOOK_SECRET_REQUIRED` foram citados na reunião. Os demais com o prefixo são (proposta). Os códigos do FDD-ERRO-11 ao FDD-ERRO-16 já existem no projeto.
 
 | ID | Código | HTTP | Condição | Tratamento |
 | --- | --- | --- | --- | --- |
@@ -636,9 +698,10 @@ Os códigos `WEBHOOK_NOT_FOUND`, `WEBHOOK_INVALID_URL` e `WEBHOOK_SECRET_REQUIRE
 | FDD-ERRO-12 | `UNAUTHORIZED` | 401 | Token ausente, inválido ou vencido | Comportamento atual |
 | FDD-ERRO-13 | `FORBIDDEN` | 403 | Usuário sem o papel `ADMIN` nas rotas de administração | Comportamento atual do `requireRole` |
 | FDD-ERRO-14 | `NOT_FOUND` | 404 | O cliente informado no cadastro não existe | Mesmo erro usado na criação de pedidos |
-| FDD-ERRO-15 | `INVALID_STATUS_TRANSITION` | 409 | O pedido mudou de status enquanto a requisição era tratada | Desfaz a transação, sem evento (FDD-DEP-05) |
+| FDD-ERRO-15 | `INVALID_STATUS_TRANSITION` | 409 | O pedido mudou de status enquanto a requisição era tratada | Desfaz a transação, sem evento (proposta, FDD-DEP-05) |
 | FDD-ERRO-16 | `INTERNAL_SERVER_ERROR` | 500 | Falha ao gravar na outbox | Desfaz a mudança de status |
 | FDD-ERRO-17 | `WEBHOOK_ROTATION_IN_PROGRESS` | 409 | Rotação pedida enquanto a secret anterior ainda vale | Responde o erro, sem gerar secret |
+| FDD-ERRO-18 | `WEBHOOK_ATTEMPT_INTERRUPTED` | não se aplica | A reserva venceu porque o worker caiu ou não conseguiu gravar o resultado | Falha da tentativa, com retentativa. O motivo não é do cliente |
 
 ### Estratégias de resiliência
 
@@ -646,7 +709,7 @@ Os códigos `WEBHOOK_NOT_FOUND`, `WEBHOOK_INVALID_URL` e `WEBHOOK_SECRET_REQUIRE
 - **FDD-RES-02 (retry e backoff):** até 5 retentativas, com esperas de 1 minuto, 5 minutos, 30 minutos, 2 horas e 12 horas (FDD-FLUXO-03).
 - **FDD-RES-03 (fallback):** esgotadas as tentativas, a entrega vai para a DLQ e só sai por reprocessamento manual.
 - **FDD-RES-04 (isolamento):** algumas entregas em paralelo no mesmo worker, com limite total e por webhook, e nunca duas do mesmo pedido para o mesmo webhook (proposta).
-- **FDD-RES-05 (recuperação):** reserva com prazo de 30 segundos, maior que o timeout, para recuperar entregas de um worker que caiu (proposta).
+- **FDD-RES-05 (recuperação):** a reserva vence no timeout mais 20 segundos, 30 no valor padrão. Se o worker caiu, a tentativa conta como falha, e a entrega segue as retentativas (proposta).
 
 ### Invariantes
 
@@ -696,16 +759,16 @@ O projeto só tem logs, com Pino, e nenhuma ferramenta de métricas ou tracing. 
 
 **Correções no código atual das quais a feature depende**
 
-Não são requisitos da feature, mas sem elas uma garantia deste documento deixa de valer.
+Não são requisitos da feature, mas sem elas uma garantia deste documento deixa de valer. A reunião não tratou delas. Corrigir as três antes do lançamento é (proposta).
 
 - **FDD-DEP-05:** `changeStatus` precisa atualizar o pedido só se o status ainda for o que foi lido, e responder 409 caso contrário. Hoje, mudanças simultâneas são todas aceitas, e cada uma geraria um evento diferente.
-- **FDD-DEP-06:** o logger precisa esconder `secret` e `X-Signature`. Hoje os dois sairiam em claro.
-- **FDD-DEP-07:** o cadastro público de usuário (`POST /api/v1/auth/register`) precisa deixar de aceitar o papel `ADMIN`. Hoje qualquer pessoa consegue o acesso que protege o reprocessamento. O pedido com `role: "ADMIN"` passa a responder 400, e novos administradores são criados direto no banco, como `prisma/seed.ts` já faz (proposta).
+- **FDD-DEP-06:** o logger precisa esconder `secret` e `X-Signature`. Nenhum log atual os grava, mas, se um log novo registrar o webhook ou os headers, os dois saem em claro.
+- **FDD-DEP-07:** o cadastro público de usuário (`POST /api/v1/auth/register`) precisa deixar de aceitar o papel `ADMIN`. Hoje qualquer pessoa consegue o acesso que protege o reprocessamento. O pedido com `role: "ADMIN"` passa a responder 400, e novos administradores são criados direto no banco, como `prisma/seed.ts` já faz. Quem já se cadastrou como `ADMIN` continua administrador, então é preciso revisar essas contas no banco. O cadastro segue público e cria `OPERATOR` sem login, o que pesa no FDD-ABERTO-01.
 
 **Compatibilidade**
-- **FDD-DEP-08:** nenhuma rota existente muda de formato. Mudam as respostas de duas: `PATCH /orders/:id/status` passa a responder 409 em disputas que hoje são aceitas, e 500 se a outbox falhar. `POST /auth/register` passa a recusar `ADMIN` (FDD-DEP-07).
+- **FDD-DEP-08:** nenhuma rota existente muda de formato. Mudam as respostas de três: `PATCH /orders/:id/status` passa a responder 409 em disputas que hoje são aceitas, e 500 se a outbox falhar. `POST /auth/register` passa a recusar `ADMIN` (FDD-DEP-07). `DELETE /customers/:id` passa a falhar se o cliente tem webhook (FDD-DEP-09).
 - **FDD-DEP-09:** apagar um cliente que tem webhook, mesmo removido, responde 500, como já acontece hoje com cliente que tem pedido (inferido).
-- **FDD-DEP-10:** a ordem de implantação é migração, API e worker. A chave do FDD-CFG-03 precisa existir antes, ou os dois processos não iniciam. Enquanto o worker não sobe, os eventos só se acumulam na outbox. Ao atualizar o worker, o antigo encerra antes de o novo subir, porque a ordem depende de haver só um (proposta).
+- **FDD-DEP-10:** a ordem de implantação é migração, API e worker. A chave do FDD-CFG-03 precisa existir antes, ou os dois processos não iniciam. Enquanto o worker não sobe, os eventos só se acumulam na outbox. Ao atualizar o worker, o antigo encerra antes de o novo subir, porque a ordem depende de haver só um. O ambiente precisa esperar mais de 15 segundos antes de matar o processo, e o Docker espera 10 por padrão (proposta).
 
 **Configuração**
 
@@ -714,43 +777,43 @@ Nomes e valores que não vieram da reunião são (proposta). Os limites de paral
 | ID | Parâmetro | Valor padrão | Uso |
 | --- | --- | --- | --- |
 | FDD-CFG-01 | `WEBHOOK_POLL_INTERVAL_MS` | 2000 | Intervalo do polling, definido na reunião |
-| FDD-CFG-02 | `WEBHOOK_HTTP_TIMEOUT_MS` | 10000 | Tempo máximo de cada tentativa, definido na reunião |
+| FDD-CFG-02 | `WEBHOOK_HTTP_TIMEOUT_MS` | 10000 | Tempo máximo de cada tentativa, definido na reunião. O prazo da reserva e o do encerramento são calculados a partir dele |
 | FDD-CFG-03 | `WEBHOOK_SECRET_ENCRYPTION_KEY` | sem padrão, obrigatória | Chave de 32 bytes em base64 para cifrar as secrets com AES-256-GCM. API e worker usam a mesma |
 | FDD-CFG-04 | `WEBHOOK_BATCH_SIZE` | 20 | Entregas buscadas por vez |
 | FDD-CFG-05 | `WEBHOOK_MAX_CONCURRENCY` | 10 | Entregas simultâneas no worker |
 | FDD-CFG-06 | `WEBHOOK_MAX_CONCURRENCY_PER_WEBHOOK` | 2 | Entregas simultâneas para o mesmo webhook |
 
-Os intervalos das retentativas, o limite de 64 KB e a reserva de 30 segundos ficam como constantes no código.
+Os intervalos das retentativas, o limite de 64 KB e as folgas somadas ao timeout ficam como constantes no código. Uma reserva fixa venceria no meio da chamada se alguém aumentasse o timeout.
 
 ---
 
 ## 9. Critérios de aceite técnicos
 
-Os testes precisam de um servidor local como cliente e de esperas de horas. Por isso, o worker recebe por parâmetro o relógio, a conferência de endereço e o certificado aceito, e os testes passam versões próprias. Nenhuma variável de ambiente afrouxa essas regras (proposta).
+Os testes precisam de um servidor local como cliente e de esperas de horas. Por isso, o worker recebe por parâmetro o relógio, a conferência de endereço e o certificado aceito, e os testes passam versões próprias. Nenhuma variável de ambiente afrouxa essas regras (proposta). Os critérios marcados testam, no todo ou em parte, uma escolha ainda não confirmada: se a resposta for outra, o critério muda junto.
 
 - [ ] **FDD-ACEITE-01:** mudar o status de um pedido cujo cliente tem um webhook ativo para o novo status grava uma linha `PENDING` com o payload do FDD-CONTRATO-09 (cobre FDD-FLUXO-01).
 - [ ] **FDD-ACEITE-02:** se nenhum webhook do cliente pediu o status, nenhuma linha é gravada (cobre FDD-FLUXO-01).
 - [ ] **FDD-ACEITE-03:** se a gravação na outbox falha, o pedido continua no status anterior, sem histórico novo nem mudança de estoque (cobre FDD-RES-06).
-- [ ] **FDD-ACEITE-04:** três mudanças iguais e simultâneas do mesmo pedido resultam em um 200, dois 409 e um só `event_id` (cobre FDD-DEP-05).
-- [ ] **FDD-ACEITE-05:** com o worker em dia, a primeira tentativa sai em menos de 10 segundos, mesmo com quatro outros webhooks que nunca respondem, cada um com mais pendências que o tamanho do lote (cobre FDD-OBJ-01 e FDD-RES-04).
+- [ ] **FDD-ACEITE-04:** três mudanças iguais e simultâneas do mesmo pedido resultam em um 200, dois 409 e um só `event_id` (proposta. Cobre FDD-DEP-05).
+- [ ] **FDD-ACEITE-05:** com o worker em dia, a primeira tentativa sai em menos de 10 segundos, mesmo com quatro outros webhooks que nunca respondem, cada um com mais pendências que o tamanho do lote. O resultado é o mesmo se for o DNS deles que não responde (proposta, FDD-PREM-07. Cobre FDD-OBJ-01 e FDD-RES-04).
 - [ ] **FDD-ACEITE-06:** reiniciar a API durante uma entrega não a interrompe (cobre FDD-OBJ-05).
-- [ ] **FDD-ACEITE-07:** um cliente que sempre responde 500 recebe 6 tentativas, com as esperas de 1 minuto, 5 minutos, 30 minutos, 2 horas e 12 horas, e depois a entrega está na DLQ (cobre FDD-FLUXO-03 e FDD-FLUXO-04).
+- [ ] **FDD-ACEITE-07:** um cliente que sempre responde 500 recebe 6 tentativas (leitura a confirmar, FDD-ABERTO-06), com as esperas de 1 minuto, 5 minutos, 30 minutos, 2 horas e 12 horas, e depois a entrega está na DLQ (cobre FDD-FLUXO-03 e FDD-FLUXO-04).
 - [ ] **FDD-ACEITE-08:** um cliente que não responde em 10 segundos gera uma tentativa com `WEBHOOK_DELIVERY_TIMEOUT` (cobre FDD-RES-01).
-- [ ] **FDD-ACEITE-09:** encerrar o worker à força durante uma chamada faz a entrega ser tentada de novo depois de 30 segundos, com o mesmo `X-Event-Id` (cobre FDD-RES-05).
+- [ ] **FDD-ACEITE-09:** encerrar o worker à força durante uma chamada deixa no histórico uma tentativa com `WEBHOOK_ATTEMPT_INTERRUPTED`. A entrega é tentada de novo 1 minuto depois da recuperação, com o mesmo `X-Event-Id` (proposta, FDD-PREM-06. Cobre FDD-RES-05).
 - [ ] **FDD-ACEITE-10:** a assinatura recebida é igual ao HMAC-SHA256 dos bytes do corpo com a secret do cadastro (cobre FDD-OBJ-04).
 - [ ] **FDD-ACEITE-11:** depois da rotação, a entrega é validada com a secret nova e com a antiga. Passadas 24 horas, só com a nova (cobre FDD-FLUXO-05).
-- [ ] **FDD-ACEITE-12:** cadastrar uma URL `http` responde 400 com `WEBHOOK_INVALID_URL` (cobre FDD-CONTRATO-01).
-- [ ] **FDD-ACEITE-13:** um usuário `OPERATOR` recebe 403 ao listar a DLQ e ao reprocessar (cobre FDD-CONTRATO-07 e FDD-CONTRATO-08).
-- [ ] **FDD-ACEITE-14:** o reprocessamento devolve a entrega à outbox com o mesmo `event_id` e registra o usuário que pediu. O segundo pedido para o mesmo item recebe 409 (cobre FDD-CONTRATO-08).
-- [ ] **FDD-ACEITE-15:** a secret aparece só nas respostas de cadastro e de rotação, e em nenhuma linha de log dos testes (cobre FDD-RES-08).
-- [ ] **FDD-ACEITE-16:** um cliente com dois webhooks para o mesmo status recebe duas entregas com o mesmo `X-Event-Id` e `X-Webhook-Id` diferentes. A falha de uma não repete a outra (cobre FDD-DADO-02).
-- [ ] **FDD-ACEITE-17:** um webhook cujo nome resolve para um IP interno, ou cuja URL traz esse IP, não recebe conexão, e a tentativa falha com `WEBHOOK_URL_NOT_ALLOWED` (cobre FDD-ERRO-10).
-- [ ] **FDD-ACEITE-18:** o histórico devolve no máximo 100 entregas, com payload, resultado, resposta e tempo de cada tentativa (cobre FDD-CONTRATO-06).
-- [ ] **FDD-ACEITE-19:** um payload acima de 64 KB não impede a mudança de status, não gera chamada e aparece na DLQ com `WEBHOOK_PAYLOAD_TOO_LARGE` (cobre FDD-FLUXO-01).
-- [ ] **FDD-ACEITE-20:** desativar ou remover um webhook passa as entregas `PENDING` dele para `CANCELLED`, e o histórico continua disponível (cobre FDD-FLUXO-05).
+- [ ] **FDD-ACEITE-12:** cadastrar uma URL `http` responde 400 com `WEBHOOK_INVALID_URL` (proposta, FDD-PREM-22. Cobre FDD-CONTRATO-01).
+- [ ] **FDD-ACEITE-13:** um usuário `OPERATOR` recebe 403 ao listar a DLQ e ao reprocessar (proposta, a listagem é a FDD-PREM-09. Cobre FDD-CONTRATO-07 e FDD-CONTRATO-08).
+- [ ] **FDD-ACEITE-14:** o reprocessamento devolve a entrega à outbox com o mesmo `event_id` e registra o usuário que pediu. O segundo pedido para o mesmo item recebe 409 (proposta, FDD-PREM-10. Cobre FDD-CONTRATO-08).
+- [ ] **FDD-ACEITE-15:** a secret aparece só nas respostas de cadastro e de rotação, e em nenhuma linha de log dos testes (proposta, FDD-PREM-13. Cobre FDD-RES-08).
+- [ ] **FDD-ACEITE-16:** um cliente com dois webhooks para o mesmo status recebe duas entregas com o mesmo `X-Event-Id` e `X-Webhook-Id` diferentes. A falha de uma não repete a outra (proposta, FDD-PREM-01. Cobre FDD-DADO-02).
+- [ ] **FDD-ACEITE-17:** um webhook cujo nome resolve para um IP interno, ou cuja URL traz esse IP, não recebe conexão, e a tentativa falha com `WEBHOOK_URL_NOT_ALLOWED` (proposta, FDD-PREM-15. Cobre FDD-ERRO-10).
+- [ ] **FDD-ACEITE-18:** o histórico devolve no máximo 100 entregas, com payload, resultado, resposta e tempo de cada tentativa (proposta, FDD-PREM-11. Cobre FDD-CONTRATO-06).
+- [ ] **FDD-ACEITE-19:** um payload acima de 64 KB não impede a mudança de status, não gera chamada e aparece na DLQ com `WEBHOOK_PAYLOAD_TOO_LARGE` (proposta, FDD-PREM-08. Cobre FDD-FLUXO-01).
+- [ ] **FDD-ACEITE-20:** desativar ou remover um webhook passa as entregas `PENDING` dele para `CANCELLED`, e o histórico continua disponível (proposta, FDD-PREM-03. Cobre FDD-FLUXO-05).
 - [ ] **FDD-ACEITE-21:** um pedido que muda para `PAID`, `PROCESSING` e `SHIPPED` em sequência, com o cliente respondendo 200, gera três chamadas nessa ordem, e cada uma só começa depois que a anterior termina (cobre FDD-FLUXO-02).
-- [ ] **FDD-ACEITE-22:** cadastrar um usuário com `role: "ADMIN"` em `POST /api/v1/auth/register` responde 400 (cobre FDD-DEP-07).
-- [ ] **FDD-ACEITE-23:** dois pedidos de rotação simultâneos resultam em um 200 e um 409, e a secret que estava em uso continua valendo por 24 horas (cobre FDD-CONTRATO-05).
+- [ ] **FDD-ACEITE-22:** cadastrar um usuário com `role: "ADMIN"` em `POST /api/v1/auth/register` responde 400 (proposta. Cobre FDD-DEP-07).
+- [ ] **FDD-ACEITE-23:** dois pedidos de rotação simultâneos resultam em um 200 e um 409, e a secret que estava em uso continua valendo por 24 horas (proposta, FDD-PREM-18. Cobre FDD-CONTRATO-05).
 
 ---
 
@@ -758,28 +821,28 @@ Os testes precisam de um servidor local como cliente e de esperas de horas. Por 
 
 Probabilidade e impacto são (inferido) em todos os itens, porque a reunião não os estimou.
 
-### FDD-RISCO-01: Um usuário cadastra webhook para o cliente errado e recebe pedidos de outra empresa
-- **Probabilidade:** alta, porque o código não liga usuário a cliente
-- **Impacto:** alto, por vazar dados comerciais
-- **Mitigação:** resolver o FDD-ABERTO-01 antes de abrir o cadastro aos clientes
+### FDD-RISCO-01: Alguém mexe no webhook de outra empresa e recebe os pedidos dela
+- **Probabilidade:** alta. O código não liga usuário a cliente, e qualquer pessoa cria um usuário `OPERATOR` sem login (`src/modules/auth/auth.routes.ts`)
+- **Impacto:** alto. Um estranho pode cadastrar um webhook, trocar a URL, pedir uma secret nova ou remover o cadastro
+- **Mitigação:** resolver o FDD-ABERTO-01 antes de abrir o cadastro aos clientes e, até lá, exigir `ADMIN` nas rotas de webhook, com o FDD-DEP-07 corrigido (proposta)
 - **Plano de contingência:** desativar o webhook, rotacionar a secret e usar o histórico para saber o que foi enviado (proposta)
 
 ### FDD-RISCO-02: Mudanças simultâneas do mesmo pedido geram eventos duplicados
 - **Probabilidade:** média. O defeito se repetiu em todas as rodadas do [teste](./research/estado-atual-do-codigo/deep-research.md), mas depende de requisições ao mesmo tempo
 - **Impacto:** alto, porque os identificadores são diferentes e o cliente não consegue descartar
-- **Mitigação:** entregar o FDD-DEP-05 antes da feature
+- **Mitigação:** entregar o FDD-DEP-05 antes do lançamento (proposta)
 - **Plano de contingência:** orientar o cliente a comparar pedido e status (proposta)
 
 ### FDD-RISCO-03: A secret aparece no log
-- **Probabilidade:** alta sem o FDD-DEP-06, porque o logger atual não esconde o campo
+- **Probabilidade:** média sem o FDD-DEP-06. O logger não esconde o campo, mas o vazamento depende de um log novo registrá-lo
 - **Impacto:** alto, porque permite forjar entregas
-- **Mitigação:** entregar o FDD-DEP-06 antes da feature e testar o FDD-ACEITE-15
-- **Plano de contingência:** rotacionar as secrets expostas. A exposta ainda vale por 24 horas (FDD-ABERTO-02). Se isso não for aceitável, desativar o webhook
+- **Mitigação:** entregar o FDD-DEP-06 antes do lançamento e testar o FDD-ACEITE-15 (proposta)
+- **Plano de contingência:** rotacionar as secrets expostas e pedir que o cliente deixe de aceitar a antiga na hora, sem esperar as 24 horas (proposta, FDD-ABERTO-02)
 
 ### FDD-RISCO-04: Alguém se cadastra como `ADMIN` e reprocessa entregas
 - **Probabilidade:** alta sem o FDD-DEP-07, porque o cadastro de usuário é público
 - **Impacto:** alto, porque permite repetir entregas aos clientes e ver quais falharam
-- **Mitigação:** entregar o FDD-DEP-07 antes da feature
+- **Mitigação:** entregar o FDD-DEP-07 antes do lançamento e revisar os administradores que já existem (proposta)
 - **Plano de contingência:** bloquear as rotas de administração na borda da rede (proposta)
 
 ### FDD-RISCO-05: Um webhook aponta para a rede interna
@@ -790,9 +853,9 @@ Probabilidade e impacto são (inferido) em todos os itens, porque a reunião nã
 
 ### FDD-RISCO-06: Clientes lentos ou parados atrasam entregas
 - **Probabilidade:** alta, como no RFC-RISCO-01
-- **Impacto:** alto. Cinco webhooks parados, com o limite de 2 cada, ocupam as 10 vagas. E um cliente com 50 mudanças em um minuto só fica em dia se responder em até 2,4 segundos
+- **Impacto:** alto. Cinco webhooks parados, com o limite de 2 cada, ocupam as 10 vagas. E um cliente com 50 mudanças em um minuto só fica em dia se responder em até 2,4 segundos. Um webhook que nunca responde encerra cerca de 2 entregas por minuto (2 vagas, 6 chamadas por minuto em cada, 6 tentativas por entrega). Acima disso, a fila dele cresce sem parar
 - **Mitigação:** FDD-RES-04, com acompanhamento pelo FDD-OBS-04
-- **Plano de contingência:** aumentar os limites ou desativar o webhook parado (proposta)
+- **Plano de contingência:** aumentar os limites ou desativar o webhook parado (proposta, FDD-ABERTO-07)
 
 ### FDD-RISCO-07: O worker para e ninguém percebe
 - **Probabilidade:** média, porque é um processo único
@@ -816,13 +879,14 @@ Probabilidade e impacto são (inferido) em todos os itens, porque a reunião nã
 - **Probabilidade:** alta com o tempo, porque o arquivamento ficou fora
 - **Impacto:** médio, com consultas mais lentas
 - **Mitigação:** índices do FDD-DADO-02 e leitura em lotes pequenos
-- **Plano de contingência:** antecipar o arquivamento das linhas entregues há mais de 30 dias, ideia citada na reunião
+- **Plano de contingência:** antecipar o arquivamento das linhas entregues há mais de 30 dias, ideia citada na reunião (proposta)
 
 ### FDD-RISCO-11: As três sprints não bastam para o prazo da Atlas
+O risco completo está no PRD-RISK-03 do [PRD](./PRD.md). Aqui fica o que depende do desenho.
 - **Probabilidade:** média. As dependências e propostas deste documento não estavam na estimativa
 - **Impacto:** alto, porque a Atlas falou em migrar para um concorrente
-- **Mitigação:** refazer a estimativa com este documento e reservar pelo menos dois dias úteis para a revisão da Sofia
-- **Plano de contingência:** entregar primeiro cadastro, outbox, worker e assinatura, e deixar o histórico para depois (proposta)
+- **Mitigação:** refazer a estimativa com este documento (proposta)
+- **Plano de contingência:** deixar o histórico (FDD-CONTRATO-06) para depois. Ele só lê o que o worker já grava (proposta)
 
 ---
 
@@ -858,19 +922,20 @@ Probabilidade e impacto são (inferido) em todos os itens, porque a reunião nã
 ### FDD-INT-07: `src/modules/auth/auth.schemas.ts`
 - **Hoje:** o cadastro público de usuário aceita `role: "ADMIN"`.
 - **Mudança:** a correção do FDD-DEP-07.
+- **Cuidado:** a rota continua pública e cria `OPERATOR` (FDD-RISCO-01).
 
 ### FDD-INT-08: `src/shared/logger/index.ts`
 - **Hoje:** o Pino esconde `password`, `token` e parecidos, em um só nível de profundidade, e identifica tudo como `order-management-api`.
-- **Mudança:** incluir `secret`, `*.secret` e o header `X-Signature` na lista do `redact` (FDD-DEP-06). O worker usa um logger filho com `component: "webhook-worker"` (proposta).
+- **Mudança:** incluir `secret`, `*.secret`, `headers["X-Signature"]` e `*.headers["X-Signature"]` na lista do `redact` (FDD-DEP-06). O formato `*.X-Signature` é inválido no Pino e impede o logger de iniciar. O worker usa um logger filho com `component: "webhook-worker"` (proposta).
 
 ### FDD-INT-09: `src/config/env.ts`
-- **Hoje:** valida as variáveis ao iniciar e encerra o processo se faltar alguma.
+- **Hoje:** valida as variáveis ao iniciar e encerra o processo se faltar uma obrigatória.
 - **Mudança:** incluir as variáveis da seção 8 e atualizar o `.env.example`.
-- **Cuidado:** o worker importa o mesmo arquivo, então também precisa de `JWT_SECRET`, mesmo sem usar.
+- **Cuidado:** o worker importa o mesmo arquivo, então também precisa de `JWT_SECRET`, mesmo sem usar. A chave nova também afeta os testes (FDD-INT-14).
 
 ### FDD-INT-10: `src/server.ts`
 - **Hoje:** é o único ponto de entrada. No encerramento, desconecta o banco sem esperar o que está em andamento.
-- **Mudança:** nenhuma. Serve de modelo para o ponto de entrada do worker, que ganha o script `worker` em `package.json`.
+- **Mudança:** nenhuma. Serve de modelo para o ponto de entrada do worker, que ganha o script `worker` em `package.json`, nome citado na reunião. Falta um equivalente para desenvolvimento, porque o projeto separa `dev` de `start` (proposta).
 - **Cuidado:** não copiar o encerramento. O worker espera as chamadas em andamento (FDD-FLUXO-02).
 
 ### FDD-INT-11: `src/config/database.ts`
@@ -878,16 +943,22 @@ Probabilidade e impacto são (inferido) em todos os itens, porque a reunião nã
 - **Mudança:** nenhuma. Por ser outro processo, o worker tem a própria instância ao importar o arquivo.
 
 ### FDD-INT-12: `src/app.ts` e `src/routes/index.ts`
-- **Hoje:** `buildControllers` monta repository, service e controller de cada módulo, e `buildApiRouter` liga cada um ao seu caminho.
+- **Hoje:** `buildControllers` monta repository, service e controller dos módulos (`auth` usa o repository de usuários), e `buildApiRouter` liga cada um ao seu caminho.
 - **Mudança:** montar o módulo de webhooks do mesmo jeito e registrar os caminhos `/webhooks` e `/admin/webhooks`.
 
 ### FDD-INT-13: `prisma/schema.prisma`
 - **Hoje:** tem as tabelas de usuários, clientes, produtos e pedidos. Itens e histórico são apagados junto com o pedido.
-- **Mudança:** as quatro tabelas da seção 4 e uma migração nova.
+- **Mudança:** as quatro tabelas da seção 4 e uma migração nova. O Prisma pede a relação dos dois lados, então `Customer` e `User` também ganham um campo.
 
 ### FDD-INT-14: `tests/setup.ts`
 - **Hoje:** limpa as tabelas antes de cada teste, em ordem de dependência.
 - **Mudança:** limpar as tabelas de webhook antes de `customers`. `tests/helpers/factories.ts` ganha uma função para criar webhooks (proposta).
+- **Cuidado:** o arquivo importa `src/config/database.ts`, que valida o ambiente. Sem a chave do FDD-CFG-03, nenhum teste do projeto inicia. É preciso definir um valor de teste, por exemplo em `test.env` no `vitest.config.ts` (proposta).
+
+### FDD-INT-15: `prisma/seed.ts`
+- **Hoje:** apaga os dados e recria usuários, clientes, produtos e pedidos. Grava os status direto no banco.
+- **Mudança:** limpar as tabelas de webhook antes de `customers`. Sem isso, a chave estrangeira impede apagar um cliente que tem webhook.
+- **Cuidado:** por não passar por `changeStatus`, o seed não gera eventos.
 
 ---
 
@@ -897,16 +968,17 @@ Probabilidade e impacto são (inferido) em todos os itens, porque a reunião nã
 
 As cinco primeiras estão no [RFC](./RFC.md), com a recomendação completa e quem responde.
 
-- **FDD-ABERTO-01:** quem pode cadastrar webhook para qual cliente (RFC-QA-01)? O token não diz a qual cliente o usuário pertence. **Até a resposta:** qualquer usuário autenticado, como decidido na reunião. **Recomendação:** ligar usuário a cliente antes de abrir o cadastro aos clientes.
-- **FDD-ABERTO-02:** o que a assinatura cobre, e como encerrar na hora uma secret vazada (RFC-QA-02)? Mudar depois quebra quem já integrou. **Até a resposta:** só o corpo é assinado, e a secret antiga vale 24 horas, como decidido. **Recomendação:** assinar também os headers de horário e de identificador do evento, e permitir encerrar a secret antiga na hora. Pelo desenho atual, só desativar o webhook interrompe o uso dela.
-- **FDD-ABERTO-03:** quem corrige as mudanças simultâneas, e quando (RFC-QA-03)? **Até a resposta:** este documento conta com a correção do FDD-DEP-05.
+- **FDD-ABERTO-01:** quem pode cadastrar webhook para qual cliente (RFC-QA-01)? O token não diz a qual cliente o usuário pertence, e qualquer pessoa cria um usuário sem login. **Até a resposta:** qualquer usuário autenticado, como decidido na reunião. **Recomendação:** exigir `ADMIN` nas rotas de webhook até existir a ligação entre usuário e cliente. Basta somar `requireRole('ADMIN')` às rotas, com o FDD-DEP-07 já corrigido. Sem ele, qualquer pessoa vira administradora.
+- **FDD-ABERTO-02:** o que a assinatura cobre, e como encerrar na hora uma secret vazada (RFC-QA-02)? Mudar depois quebra quem já integrou. **Até a resposta:** só o corpo é assinado, e a secret antiga vale 24 horas, como decidido. Em um vazamento, o cliente rotaciona e deixa de aceitar a antiga na hora, porque as entregas já saem assinadas também com a nova (proposta).
+- **FDD-ABERTO-03:** como evitar eventos duplicados em mudanças simultâneas do mesmo pedido (RFC-QA-03)? **Até a resposta:** este documento conta com a correção do FDD-DEP-05.
 - **FDD-ABERTO-04:** os eventos seguintes de um pedido esperam um anterior em retentativa (RFC-QA-04)? **Até a resposta:** não esperam (proposta).
 - **FDD-ABERTO-05:** vamos limitar as chamadas por minuto (RFC-QA-05)? **Até a resposta:** sem limite por minuto. O FDD-CFG-06 limita só as simultâneas.
 - **FDD-ABERTO-06:** são 5 ou 6 tentativas ao todo? A equipe disse "total 5 tentativas", mas os cinco intervalos e as quase 15 horas só cabem em 6. **Até a resposta:** 1 tentativa e até 5 retentativas (proposta). Com 5 ao todo, basta mudar o limite, e a janela cai para 2 h 36 min.
+- **FDD-ABERTO-07:** o que fazer com um webhook que nunca responde? Acima de 2 eventos por minuto, a fila dele cresce sem parar (FDD-RISCO-06). **Até a resposta:** a equipe acompanha o FDD-OBS-02 e o FDD-OBS-04 e desativa à mão (proposta). **Recomendação:** desativar sozinho depois de um número de falhas seguidas, a definir por Marcos e Diego.
 
 ### Premissas a confirmar
 
-A reunião não tratou destes pontos. A exceção é a FDD-PREM-19, que se afasta do que foi dito. O documento segue a premissa até alguém responder.
+A reunião não tratou da maioria destes pontos. As premissas 08, 16, 17, 19, 21 e 22 são diferentes: interpretam algo que foi dito ou se afastam dele. O documento segue a premissa até alguém responder.
 
 | ID | Premissa (proposta) | Onde entra | Quem confirma |
 | --- | --- | --- | --- |
@@ -915,7 +987,7 @@ A reunião não tratou destes pontos. A exceção é a FDD-PREM-19, que se afast
 | FDD-PREM-03 | Desativar ou remover cancela as entregas pendentes e mantém o histórico | FDD-FLUXO-05 | Marcos |
 | FDD-PREM-04 | A entrega continua mesmo se o pedido for apagado | FDD-DADO-02 | Bruno |
 | FDD-PREM-05 | Só 2xx é sucesso. Redirecionamento é falha | FDD-FLUXO-03 | Diego |
-| FDD-PREM-06 | A reserva de uma entrega vence em 30 segundos | FDD-RES-05 | Diego |
+| FDD-PREM-06 | A reserva de uma entrega vence em 30 segundos, e a tentativa interrompida conta como falha | FDD-RES-05 | Diego |
 | FDD-PREM-07 | Entregas em paralelo no worker único: 10 no total e 2 por webhook | FDD-RES-04 | Diego |
 | FDD-PREM-08 | Payload acima de 64 KB vai para a DLQ sem impedir a mudança de status | FDD-FLUXO-01 | Larissa e Sofia |
 | FDD-PREM-09 | Existe um endpoint para listar a DLQ | FDD-CONTRATO-07 | Larissa |
@@ -926,9 +998,11 @@ A reunião não tratou destes pontos. A exceção é a FDD-PREM-19, que se afast
 | FDD-PREM-14 | O `X-Signature` tem o formato `sha256=...` e leva as duas assinaturas durante a rotação | FDD-CONTRATO-09 | Sofia |
 | FDD-PREM-15 | O worker recusa endereços da rede interna | FDD-ERRO-10 | Sofia |
 | FDD-PREM-16 | `WEBHOOK_SECRET_REQUIRED` é erro interno do worker, porque o cliente nunca envia a secret | FDD-ERRO-03 | Bruno |
-| FDD-PREM-17 | O cliente vai no corpo do cadastro e na query da listagem | FDD-CONTRATO-01 e FDD-CONTRATO-02 | Larissa |
+| FDD-PREM-17 | O cliente vai no corpo do cadastro e na query da listagem. Larissa falou em corpo ou caminho, e a query segue `GET /orders` | FDD-CONTRATO-01 e FDD-CONTRATO-02 | Larissa |
 | FDD-PREM-18 | Uma nova rotação é recusada enquanto a secret anterior ainda vale | FDD-FLUXO-05 | Sofia |
 | FDD-PREM-19 | Os erros genéricos que já existem ficam sem o prefixo `WEBHOOK_`, apesar da regra "pra tudo do módulo" | FDD-ERRO-11 a FDD-ERRO-14 | Larissa |
 | FDD-PREM-20 | A rota de rotação se chama `rotate-secret` | FDD-CONTRATO-05 | Sofia |
+| FDD-PREM-21 | A entrega que falhou de vez continua na outbox como `FAILED`, com cópia na DLQ. Diego citou o estado "falhou" e a tabela separada | FDD-FLUXO-04 | Diego |
+| FDD-PREM-22 | A URL sem https é recusada pelo service, com `WEBHOOK_INVALID_URL`, e não pelo schema da rota | FDD-ERRO-02 | Sofia e Bruno |
 
-Também não se sabe por quanto tempo guardar o histórico e a DLQ, nem o que fazer com um webhook que nunca responde. Nada disso impede a construção.
+Também não se sabe por quanto tempo guardar o histórico e a DLQ, nem por quanto tempo o cliente deve guardar os identificadores que já recebeu (ADR-004-ABERTO-01). Nada disso impede a construção.

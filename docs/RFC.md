@@ -13,12 +13,7 @@
 
 Três clientes querem saber em menos de 10 segundos que o status de um pedido mudou. Propomos gravar cada evento em uma tabela de outbox no MySQL, na mesma transação que muda o status. Um worker separado da API lê essa tabela e chama o cliente por HTTPS, com assinatura, retentativas e uma DLQ para as falhas definitivas. Em troca, o cliente pode receber um evento repetido e precisa descartá-lo.
 
-**O que pedimos na revisão:**
-
-- **Sofia:** quem cadastra para qual cliente, com Marcos (RFC-QA-01), e o que a assinatura cobre (RFC-QA-02).
-- **Bruno:** mudanças simultâneas do mesmo pedido (RFC-QA-03).
-- **Diego:** ordem nas retentativas (RFC-QA-04), limite por minuto, com Marcos (RFC-QA-05), e cliente que não responde (RFC-RISCO-01).
-- **Larissa e Diego:** confirmar o total de tentativas (RFC-PROP-03).
+**O que pedimos na revisão:** resposta às cinco questões em aberto. A RFC-QA-01 e a RFC-QA-02 vêm primeiro, porque afetam a segurança e o contrato com o cliente.
 
 ## Contexto e problema
 
@@ -65,13 +60,13 @@ flowchart LR
 ## Questões em aberto
 
 ### RFC-QA-01: Quem pode cadastrar webhook para qual cliente?
-A reunião liberou o cadastro para qualquer usuário autenticado, "por enquanto", contando com usuários que representam o cliente ([09:32] Marcos). O código não faz essa ligação (`prisma/schema.prisma`). Um usuário poderia receber os pedidos de outra empresa.
-- **Recomendação:** ligar usuário a cliente antes de abrir o cadastro aos clientes. Até lá, só a equipe interna cadastra, o que exige antes corrigir o RFC-RISCO-03 (proposta)
-- **Quem responde:** Sofia e Marcos. **Origem:** restrição adiada na reunião ([09:37] Sofia). A falta de ligação surgiu na análise
+A reunião liberou o cadastro para qualquer usuário autenticado, "por enquanto". Mas o código não liga usuário a cliente (`prisma/schema.prisma`), e qualquer pessoa cria um usuário sem login (`src/modules/auth/auth.routes.ts`). Um estranho poderia mexer no webhook de uma empresa e receber os pedidos dela.
+- **Recomendação:** ligar usuário a cliente antes de abrir o cadastro aos clientes. Até lá, exigir `ADMIN` nas rotas de webhook, com o RFC-RISCO-03 corrigido (proposta)
+- **Quem responde:** Sofia e Marcos. **Origem:** restrição adiada na reunião ([09:37] Sofia). Os dois problemas do código surgiram na análise
 
 ### RFC-QA-02: O que ajustar na assinatura antes de o primeiro cliente integrar?
-A assinatura cobre só o corpo. Quem interceptar uma entrega pode trocar os headers de horário e de identificador do evento e reenviá-la como nova. Uma secret vazada ainda vale por 24 horas após a rotação. Mudar a assinatura depois quebra quem já integrou.
-- **Recomendação:** assinar também esses dois headers, com o cliente recusando horários antigos. Em vazamento, os dois lados abandonam a secret antiga na hora (proposta)
+A assinatura cobre só o corpo. Quem interceptar uma entrega pode trocar o header de horário e reenviá-la. O identificador do evento também vai no corpo, mas só protege quem comparar os dois. Uma secret vazada pode valer por mais 24 horas após a rotação. Mudar a assinatura depois quebra quem já integrou.
+- **Recomendação:** assinar também os headers de horário e de identificador, com o cliente recusando horários antigos. Em vazamento, os dois lados abandonam a secret antiga na hora (proposta)
 - **Quem responde:** Sofia. **Origem:** surgiu na análise ([09:22] Sofia, [09:44] Diego)
 
 ### RFC-QA-03: Como evitar eventos duplicados quando o mesmo pedido muda duas vezes ao mesmo tempo?
@@ -89,7 +84,7 @@ Se 50 pedidos de um cliente mudam em um minuto, ele recebe 50 chamadas.
 - **Recomendação:** lançar sem limite por minuto, medir as chamadas por webhook e definir o número que reabre a discussão (proposta)
 - **Quem responde:** Diego e Marcos. **Origem:** adiada na reunião ([09:39] Larissa)
 
-**A confirmar por Larissa e Diego:** a reunião fechou "total 5 tentativas" ([09:48] Larissa), mas os cinco intervalos e as quase 15 horas ([09:17] Diego) só cabem em 1 tentativa e 5 retentativas. Com 5 ao todo, seriam 2h36. As demais dúvidas estão nos ADRs.
+**A confirmar por Larissa e Diego:** a reunião fechou "total 5 tentativas" ([09:48] Larissa), mas os cinco intervalos e as quase 15 horas ([09:17] Diego) só cabem em 1 tentativa e 5 retentativas. Com 5 ao todo, seriam 2h36. As demais dúvidas estão nos ADRs e na seção 12 do [FDD](./FDD.md).
 
 ## Impacto e riscos
 
@@ -101,10 +96,10 @@ Se 50 pedidos de um cliente mudam em um minuto, ele recebe 50 chamadas.
 
 | ID | Risco | Probabilidade | Impacto | Mitigação |
 | --- | --- | --- | --- | --- |
-| RFC-RISCO-01 | Um cliente que não responde segura o worker por até 10 segundos por chamada, e os demais podem perder a meta (inferido) | Alta | Alto | Algumas entregas simultâneas, com limite por webhook e nunca duas do mesmo pedido para o mesmo webhook (proposta) |
-| RFC-RISCO-02 | Um webhook aponta para a rede interna, já que só exigimos https (inferido) | Média | Alto | Recusar endereços internos em cada entrega e não seguir redirecionamentos (proposta) |
-| RFC-RISCO-03 | Proteções reaproveitadas falham: o log não esconde a secret (`src/shared/logger/index.ts`), e o cadastro público aceita `ADMIN` (`src/modules/auth/auth.schemas.ts`) | Alta | Alto | Corrigir as duas antes do lançamento (proposta) |
-| RFC-RISCO-04 | As três sprints podem não caber até o fim de novembro, prazo da Atlas. A estimativa não inclui as recomendações deste RFC (inferido) | Média | Alto | Responder RFC-QA-01 e RFC-QA-02 antes de codar, refazer a estimativa e reservar a revisão da Sofia (proposta) |
+| RFC-RISCO-01 | Um cliente que não responde segura o worker por até 10 segundos por chamada, e os demais podem perder a meta (inferido) | Alta | Alto | Entregas simultâneas, com limite por webhook (proposta) |
+| RFC-RISCO-02 | Um webhook aponta para a rede interna, já que só exigimos https (inferido) | Média | Alto | Recusar endereços internos em cada entrega (proposta) |
+| RFC-RISCO-03 | Proteções reaproveitadas falham: o log não esconde a secret (`src/shared/logger/index.ts`), e o cadastro público aceita `ADMIN` (`src/modules/auth/auth.schemas.ts`) | Alta | Alto | Corrigir as duas e revisar os administradores já cadastrados antes do lançamento (proposta) |
+| RFC-RISCO-04 | As três sprints podem não caber até o fim de novembro, prazo da Atlas (a transcrição não traz a data da reunião). A estimativa não inclui as recomendações deste RFC (inferido) | Média | Alto | Responder RFC-QA-01 e RFC-QA-02 antes de codar, refazer a estimativa e reservar a revisão da Sofia (proposta) |
 
 ## Decisões relacionadas
 

@@ -66,17 +66,19 @@ A reunião não definiu tolerância para o primeiro objetivo, por exemplo quanto
 ### Fora de escopo
 - **PRD-OUT-01:** e-mail ao cliente quando o webhook dele falha. Adiado, talvez para a próxima fase, depois de medir o impacto.
 - **PRD-OUT-02:** painel visual para o cliente. É projeto separado, do time de frontend. Nesta fase, só API.
-- **PRD-OUT-03:** limite de avisos por minuto para cada cliente. Adiado: a equipe vai observar e decidir depois.
+- **PRD-OUT-03:** limite de chamadas por minuto para cada cliente. Adiado: a equipe vai observar e decidir depois.
 - **PRD-OUT-04:** receber webhooks dos clientes. Eles querem receber, não enviar.
 - **PRD-OUT-05:** arquivamento das entregas antigas. A ideia de arquivar depois de uns 30 dias ficou para fora desta feature.
 - **PRD-OUT-06:** ordem garantida entre pedidos diferentes. Os clientes nunca pediram.
 
 ### Ainda sem decisão
-Estes pontos podem mudar o produto. As recomendações estão nas questões em aberto do [RFC](./RFC.md).
+Estes pontos podem mudar o produto. As recomendações estão no documento citado em cada um: [RFC](./RFC.md), [FDD](./FDD.md) ou ADR.
 - Quem pode cadastrar webhook para qual cliente (RFC-QA-01).
 - O que a assinatura cobre e como encerrar na hora uma secret vazada (RFC-QA-02).
-- Quem corrige as mudanças simultâneas do mesmo pedido, e quando (RFC-QA-03).
+- Como evitar avisos duplicados quando o mesmo pedido muda duas vezes ao mesmo tempo (RFC-QA-03).
 - Se os avisos seguintes de um pedido esperam por um que falhou (RFC-QA-04).
+- Se são 5 ou 6 tentativas ao todo. Com 5, o sistema desiste em 2h36, e não em quase 15 horas (ADR-003-ABERTO-01).
+- O que fazer com um webhook que nunca responde (FDD-ABERTO-07).
 
 ---
 
@@ -169,11 +171,12 @@ O cliente consegue verificar que o aviso veio da plataforma e que ninguém o alt
 **Prioridade:** alta (inferido)
 
 ### PRD-FR-08: Trocar a secret
-O cliente pede uma secret nova pela API, sem interromper a integração. É a rotação da secret.
+O usuário pede uma secret nova pela API, sem interromper a integração do cliente. É a rotação da secret.
 
 **Fluxo principal**
 - O sistema devolve a secret nova, e a antiga continua válida por 24 horas.
 - Depois das 24 horas, só a nova vale.
+- Se a antiga vazou, o cliente pode deixar de aceitá-la na hora, porque os avisos já saem assinados também com a nova (proposta).
 
 **Fluxos alternativos e exceções**
 - Não foi definido o que acontece com um segundo pedido de troca dentro das 24 horas. O FDD propõe recusar (FDD-PREM-18).
@@ -200,7 +203,7 @@ O sistema repete a entrega automaticamente, com intervalos cada vez maiores.
 - O sistema tenta de novo depois de 1 minuto, 5 minutos, 30 minutos, 2 horas e 12 horas.
 
 **Fluxos alternativos e exceções**
-- A reunião fechou "5 tentativas". Os documentos leem isso como 1 tentativa e até 5 retentativas, porque só assim cabem os cinco intervalos e as quase 15 horas citadas. Falta confirmar.
+- A reunião fechou "5 tentativas". Os documentos leem isso como 1 tentativa e até 5 retentativas. Falta confirmar, e a conta está no [ADR-003](./adrs/ADR-003-retry-com-backoff-e-dlq.md).
 
 **Prioridade:** alta (inferido)
 
@@ -263,7 +266,7 @@ O usuário vê as últimas 100 entregas de um webhook.
 
 **Observabilidade**
 - **PRD-NFR-11:** todo reprocessamento registra quem o pediu, para auditoria.
-- Métricas e alertas: não definidos na reunião. O FDD propõe como acompanhar os objetivos deste PRD.
+- Métricas e alertas: não definidos na reunião. O FDD propõe como medir o PRD-OBJ-01 em produção. O PRD-OBJ-02 é conferido pelos testes (PRD-AC-14), e o PRD-OBJ-03, pela listagem de webhooks dos três clientes (proposta).
 
 **Compatibilidade**
 - **PRD-NFR-12:** a feature usa o banco de dados e os padrões que o projeto já tem, sem infraestrutura nova.
@@ -272,7 +275,7 @@ O usuário vê as últimas 100 entregas de um webhook.
 
 ## Arquitetura e abordagem
 
-Quando o status muda, a plataforma grava o evento no banco, junto com a mudança. Um processo separado da API lê os eventos pendentes, chama o endereço do cliente e cuida das novas tentativas. As falhas definitivas ficam guardadas para um administrador.
+Quando o status muda, a plataforma grava o evento no banco, junto com a mudança. Um processo separado da API lê as entregas pendentes, chama o endereço do cliente e cuida das novas tentativas. As falhas definitivas ficam guardadas para um administrador.
 
 A proposta está no [RFC](./RFC.md), e o detalhe de construção, no [FDD](./FDD.md).
 
@@ -302,7 +305,7 @@ A proposta está no [RFC](./RFC.md), e o detalhe de construção, no [FDD](./FDD
 
 ### PRD-DEC-05: Assinar cada aviso com uma secret por webhook
 - **Justificativa:** o cliente confirma a origem com um padrão de mercado, e um vazamento não atinge os outros
-- **Trade-off:** depois da troca, uma secret vazada ainda vale por 24 horas (inferido)
+- **Trade-off:** depois da troca, uma secret vazada pode valer por mais 24 horas (inferido)
 - **Registro:** [ADR-005](./adrs/ADR-005-hmac-sha256-com-secret-por-endpoint.md)
 
 ### PRD-DEC-06: Seguir os padrões que o projeto já usa
@@ -320,11 +323,11 @@ A proposta está no [RFC](./RFC.md), e o detalhe de construção, no [FDD](./FDD
 ## Dependências
 
 - **PRD-DEP-01 (organizacional):** Sofia revisa o código de segurança antes do lançamento, com pelo menos dois dias úteis reservados.
-- **PRD-DEP-02 (organizacional):** Marcos documenta no portal do desenvolvedor como integrar pela API e como descartar repetições.
+- **PRD-DEP-02 (organizacional):** Marcos documenta no portal do desenvolvedor como integrar pela API e como descartar repetições. Falta definir por quanto tempo o cliente guarda os identificadores recebidos (ADR-004-ABERTO-01).
 - **PRD-DEP-03 (organizacional):** Larissa, Bruno e Diego revisam o desenho antes de começar a codar.
 - **PRD-DEP-04 (externa):** cada cliente expõe um endereço https, confere a assinatura e descarta repetições.
 - **PRD-DEP-05 (técnica):** a mudança de status dos pedidos passa a registrar o evento, em `src/modules/orders/order.service.ts`.
-- **PRD-DEP-06 (técnica):** três defeitos do código atual derrubam garantias desta feature. Mudanças simultâneas do mesmo pedido são todas aceitas, o log não esconde a secret e qualquer pessoa consegue se cadastrar como `ADMIN`. A reunião não tratou deles. Corrigir os três antes do lançamento é (proposta, FDD-DEP-05 a FDD-DEP-07).
+- **PRD-DEP-06 (técnica):** três defeitos do código atual derrubam garantias desta feature. Mudanças simultâneas do mesmo pedido são todas aceitas, o log não esconde a secret e qualquer pessoa consegue se cadastrar como `ADMIN`. Pode haver contas criadas assim, que também precisam de revisão. A reunião não tratou deles. Corrigir os três antes do lançamento é (proposta, FDD-DEP-05 a FDD-DEP-07).
 
 ---
 
@@ -333,10 +336,11 @@ A proposta está no [RFC](./RFC.md), e o detalhe de construção, no [FDD](./FDD
 Probabilidade e impacto são (inferido) em todos os itens, porque a reunião não os estimou.
 
 ### PRD-RISK-01: Um cliente recebe avisos dos pedidos de outra empresa
-- **Probabilidade:** alta, porque o sistema não liga usuário a cliente (`prisma/schema.prisma`)
+- **Probabilidade:** alta. O sistema não liga usuário a cliente (`prisma/schema.prisma`), e qualquer pessoa cria um usuário sem login (`src/modules/auth/auth.routes.ts`)
 - **Impacto:** alto, por vazar dados comerciais
 - **Mitigação:**
   - Decidir quem cadastra para qual cliente antes de abrir a API aos clientes (proposta, RFC-QA-01)
+  - Até lá, só administradores gerenciam webhooks. Isso muda o que a reunião aceitou por enquanto, então Sofia precisa confirmar. Só funciona com o cadastro de `ADMIN` corrigido (proposta, PRD-DEP-06)
 - **Plano de contingência:** desativar o webhook e usar o histórico para saber o que foi enviado (proposta)
 
 ### PRD-RISK-02: Clientes que não respondem atrasam os avisos dos outros
@@ -344,14 +348,15 @@ Probabilidade e impacto são (inferido) em todos os itens, porque a reunião nã
 - **Impacto:** alto, porque os demais clientes perdem a meta de 10 segundos
 - **Mitigação:**
   - Desistir de cada tentativa depois de 10 segundos
-  - Fazer entregas em paralelo, com limite por webhook e nunca duas do mesmo pedido para o mesmo webhook (proposta)
+  - Não deixar um cliente parado ocupar todas as entregas (proposta, FDD-RES-04)
 - **Plano de contingência:** desativar o webhook parado (proposta)
 
 ### PRD-RISK-03: O prazo da Atlas não é cumprido
-- **Probabilidade:** média. A Atlas quer a feature até o fim de novembro. São três sprints estimadas, já com a revisão da Sofia, mas sem as correções e propostas dos documentos
+- **Probabilidade:** média. Marcos citou dois prazos da Atlas: o fim do trimestre e o fim de novembro. A transcrição não traz a data da reunião, então não dá para saber quanto tempo resta. Larissa disse "eu chuto três sprints", já com a revisão da Sofia. A conta não inclui as correções e propostas dos documentos
 - **Impacto:** alto, porque a Atlas falou em migrar para um concorrente
 - **Mitigação:**
   - Refazer a estimativa com o FDD em mãos (proposta)
+  - Avisar Marcos de que a estimativa pode mudar, porque ele ficou de confirmar o prazo com a Atlas (proposta)
   - Agendar desde já a revisão da Sofia
 - **Plano de contingência:** entregar primeiro o cadastro e os avisos assinados, e deixar o histórico para depois (proposta)
 
@@ -359,8 +364,8 @@ Probabilidade e impacto são (inferido) em todos os itens, porque a reunião nã
 - **Probabilidade:** alta sem o PRD-DEP-06
 - **Impacto:** alto, porque permite forjar avisos ou repetir entregas
 - **Mitigação:**
-  - Corrigir o log e o cadastro de usuário antes do lançamento (proposta)
-- **Plano de contingência:** trocar as secrets expostas e bloquear as rotas de administração. Como a secret antiga ainda vale por 24 horas, desativar o webhook se isso não for aceitável (proposta)
+  - Corrigir o log e o cadastro de usuário e revisar os administradores existentes antes do lançamento (proposta)
+- **Plano de contingência:** trocar as secrets expostas e bloquear as rotas de administração. O cliente deixa de aceitar a secret exposta na hora, sem esperar as 24 horas (proposta)
 
 ### PRD-RISK-05: Mudanças simultâneas geram avisos que o cliente não reconhece como repetidos
 - **Probabilidade:** média
@@ -387,7 +392,7 @@ Probabilidade e impacto são (inferido) em todos os itens, porque a reunião nã
 - **Probabilidade:** média, porque a única exigência é https
 - **Impacto:** alto, porque a resposta de um sistema interno apareceria no histórico
 - **Mitigação:**
-  - Recusar endereços internos em cada entrega e não seguir redirecionamentos (proposta, FDD-PREM-15)
+  - Recusar endereços internos em cada entrega (proposta, FDD-PREM-15)
 - **Plano de contingência:** desativar o webhook (proposta)
 
 ---
@@ -399,7 +404,7 @@ Probabilidade e impacto são (inferido) em todos os itens, porque a reunião nã
 - [ ] **PRD-AC-03:** depois de editar o webhook, as mudanças seguintes respeitam a lista de status e o endereço novos. Com ele desativado, as mudanças seguintes não geram avisos. Um endereço novo sem https é recusado (cobre PRD-FR-03).
 - [ ] **PRD-AC-04:** depois da remoção, uma mudança de status não gera aviso para aquele webhook (cobre PRD-FR-04).
 - [ ] **PRD-AC-05:** um webhook para `SHIPPED` e `DELIVERED` não recebe aviso de `PAID` (cobre PRD-FR-05).
-- [ ] **PRD-AC-06:** sem entregas acumuladas, a primeira tentativa sai em menos de 10 segundos, mesmo com quatro outros webhooks que nunca respondem (cobre PRD-FR-06 e PRD-NFR-01. O número quatro é proposta e segue os limites do FDD).
+- [ ] **PRD-AC-06:** sem entregas acumuladas para aquele webhook, a primeira tentativa sai em menos de 10 segundos, mesmo com quatro outros webhooks que nunca respondem (cobre PRD-FR-06 e PRD-NFR-01. O número quatro é proposta e segue os limites do FDD).
 - [ ] **PRD-AC-07:** o aviso mostra o status anterior, o novo e os dados do momento da mudança, mesmo se o pedido mudar antes da entrega. Informa qual cadastro o recebeu e não traz os itens (cobre PRD-FR-06).
 - [ ] **PRD-AC-08:** a assinatura confere com a secret do webhook e deixa de conferir se o conteúdo for alterado (cobre PRD-FR-07).
 - [ ] **PRD-AC-09:** nas 24 horas depois da troca, o cliente valida os avisos com a secret nova ou com a antiga. Depois, só com a nova (cobre PRD-FR-08).
@@ -425,4 +430,4 @@ Probabilidade e impacto são (inferido) em todos os itens, porque a reunião nã
 **Estratégia de validação**
 - **PRD-TEST-05:** Sofia revisa a assinatura e a geração da secret antes do lançamento.
 - Os três clientes que pediram a feature integram e confirmam que recebem os avisos (proposta).
-- Depois do lançamento, a equipe acompanha os três objetivos e o volume de avisos por cliente, para decidir sobre o limite por minuto (proposta).
+- Depois do lançamento, a equipe acompanha o PRD-OBJ-01, o PRD-OBJ-03 e o volume de chamadas por webhook, para decidir sobre o limite por minuto (proposta).

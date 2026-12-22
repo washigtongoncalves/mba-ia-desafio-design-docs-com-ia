@@ -31,7 +31,7 @@ Cada evento recebe um UUID quando entra na outbox. Ele vai no header `X-Event-Id
 
 ### Positivas
 - **ADR-004-CONS-01:** Na dúvida sobre uma chamada, o worker tenta de novo em vez de dar a entrega por feita.
-- **ADR-004-CONS-02:** O cliente tem uma regra simples: identificador repetido, evento já recebido.
+- **ADR-004-CONS-02:** O cliente tem uma regra simples: identificador repetido, evento já recebido. Com mais de um webhook, a regra vale para cada um (ADR-004-ABERTO-03).
 
 ### Negativas
 - **ADR-004-CONS-03:** A deduplicação fica com o cliente, ponto que Sofia levantou. Quem não a fizer pode processar a mesma mudança duas vezes.
