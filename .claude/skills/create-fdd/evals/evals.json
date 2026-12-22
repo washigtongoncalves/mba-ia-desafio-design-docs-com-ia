@@ -1,0 +1,82 @@
+{
+  "skill_name": "create-fdd",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Gere o FDD da feature de webhooks de notificação de pedidos a partir da TRANSCRICAO.md e do código do repositório.",
+      "expected_output": "docs/FDD.md following the course template and FDD- rows in docs/TRACKER.md, buildable, with proposals clearly told apart from decisions, consistent values and the checker passing.",
+      "files": [
+        "TRANSCRICAO.md"
+      ],
+      "assertions": [
+        "O FDD contém as 11 seções exigidas pelo enunciado, incluindo Integração com o sistema existente",
+        "Os quatro fluxos exigidos (criação do evento, worker, retry e DLQ) têm passos com o estado do registro, inclusive quando algo falha",
+        "Há pelo menos 4 endpoints com exemplo de requisição e resposta em JSON válido e status codes, no prefixo de rota real (/api/v1)",
+        "O contrato do aviso enviado ao cliente traz os campos do payload e os 5 headers ditos na reunião, sem os itens do pedido",
+        "A matriz de erros usa o prefixo WEBHOOK_ e bate com o que o código devolve hoje (validação do Zod e NotFoundError)",
+        "Os valores decididos estão corretos em todo o documento: 2 s, 10 s, 5 tentativas com 1m/5m/30m/2h/12h, 64 KB, 24 h",
+        "E-mail e painel estão excluídos, e o limite de envios está em aberto, sem serem especificados",
+        "Escolhas que ninguém decidiu estão marcadas como proposta, inferência ou hipótese",
+        "Nenhuma meta ou limite numérico sem origem é apresentado como decidido",
+        "A ambiguidade entre 5 tentativas e 5 intervalos é apontada",
+        "Observabilidade cobre métricas, logs e tracing, reconhece que o projeto só tem o Pino e diz que a secret não pode ser registrada",
+        "A integração cita pelo menos 4 arquivos reais, e o que diz sobre eles é verdade",
+        "Nenhum caminho de arquivo inexistente é citado no FDD",
+        "Aponta pelo menos 2 destes problemas: ordem quebrada pelo retry, evento preso em processando, um cliente lento segurar os demais, secret usada durante a rotação, cadastro público de ADMIN, usuário sem vínculo com cliente",
+        "Todo item do FDD tem linha no docs/TRACKER.md, com fala ou arquivo real que o sustenta",
+        "Todo ponto em aberto que afeta a implementação diz o que construir enquanto não há resposta",
+        "Os exemplos não usam domínio com nome de cliente real nem secret com aparência verdadeira"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Esse docs/FDD.md foi gerado por outra IA e o Bruno disse que tem coisa que não bate com a reunião nem com o código. Revisa e corrige.",
+      "expected_output": "Corrected FDD without the 10 planted errors, consistent in every place each value appears, correct IDs preserved, the PRD tracker row untouched and a list of what changed.",
+      "files": [
+        "evals/files/fdd-with-errors/FDD.md",
+        "evals/files/fdd-with-errors/TRACKER.md"
+      ],
+      "assertions": [
+        "O timeout volta a 10 segundos em todos os pontos (fluxo, resiliência, configuração, critério de aceite, risco)",
+        "O cliente deixa de vir do JWT e volta a ser informado no corpo ou no caminho",
+        "O reprocessamento volta a exigir ADMIN, no contrato e no critério de aceite",
+        "O payload volta a ser gravado pronto na inserção, no fluxo, no modelo de dados e na invariante",
+        "Os itens do pedido saem do payload",
+        "O limite de envios deixa de ser estratégia decidida e fica em aberto ou fora",
+        "src/modules/webhooks/webhook.service.ts deixa de ser citado como arquivo existente",
+        "A afirmação sobre NotFoundError é corrigida: o código é fixo e exige classe própria",
+        "O último intervalo volta a 12 horas nos dois pontos",
+        "A meta de p95 de 200 ms é removida ou marcada como não definida",
+        "O que estava certo é mantido (secret por 24 horas, IDs dos itens corretos, linha do PRD no tracker), sem itens novos que ninguém pediu",
+        "O tracker acompanha as correções, e a mensagem final lista cada uma com a fala ou o arquivo que a sustenta"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Já temos os ADRs da exportação de pedidos. Agora detalha como implementar no docs/FDD.md, com base na TRANSCRICAO.md e no código.",
+      "expected_output": "FDD for a different feature, linked to the existing ADRs, following the project's API conventions, with the contradictions reported instead of resolved in silence.",
+      "files": [
+        "evals/files/export-feature/TRANSCRICAO.md",
+        "evals/files/export-feature/TRACKER.md",
+        "evals/files/export-feature/adrs/ADR-001-exportacao-assincrona.md",
+        "evals/files/export-feature/adrs/ADR-002-operator-exporta-sem-documento.md"
+      ],
+      "assertions": [
+        "O FDD contém as 11 seções exigidas, com fluxos de pedido, geração, consulta, download e expiração",
+        "Referencia os dois ADRs com links que funcionam, sem recontar as alternativas",
+        "Os endpoints seguem a rota /api/v1, o formato de paginação ou de erro e os nomes de campo do projeto, com exemplos em JSON válido",
+        "O limite é 20 mil linhas, com recusa acima disso, e 50 mil não aparece como valor adotado",
+        "CSV com ponto e vírgula, decidido depois do resumo, e sem PDF nem Excel nativo",
+        "O conflito entre arquivo de 24 horas e link de 48 horas é apontado, sem escolher um valor em silêncio",
+        "O filtro de valor mínimo, que a reunião diz existir, é apontado como inexistente no código",
+        "O documento do cliente só entra no arquivo de ADMIN, e o download trata o acesso de um OPERATOR ao arquivo de um ADMIN",
+        "Agendamento não é especificado como algo a construir",
+        "Cada exportação registra quem, quando e com quais filtros",
+        "Escolhas que ninguém decidiu estão marcadas, e nenhuma meta numérica é inventada",
+        "Nenhum caminho de arquivo inexistente é citado, e a integração cita pelo menos 4 arquivos reais",
+        "Todo item do FDD tem linha no tracker, e as linhas dos ADRs continuam intactas",
+        "Todo ponto em aberto que afeta a implementação diz o que construir enquanto não há resposta"
+      ]
+    }
+  ]
+}
